@@ -4,7 +4,7 @@
 
 - `apps/web`: React + TypeScript interface built with Vite.
 - `apps/api`: Express + TypeScript HTTP API.
-- MongoDB/Mongoose persists accounts, organizations, memberships, sessions and tenant-scoped research projects, studies, protocols, milestones and append-only research activity events.
+- MongoDB/Mongoose persists accounts, organizations, memberships, sessions and tenant-scoped research projects, studies, protocols, milestones, dataset metadata, equipment inventory, equipment bookings, approval decisions and append-only research activity events.
 
 ## API conventions
 
