@@ -116,7 +116,8 @@ const equipmentSchema=new Schema({
  category:{type:String,required:true,trim:true,maxlength:80},
  description:{type:String,trim:true,maxlength:3000,default:""},
  location:{type:String,trim:true,maxlength:240,default:""},
- availabilityStatus:{type:String,enum:["available","maintenance","retired"],default:"available",index:true},\n bookingRevision:{type:Number,default:0,min:0},
+ availabilityStatus:{type:String,enum:["available","maintenance","retired"],default:"available",index:true},
+ bookingRevision:{type:Number,default:0,min:0},
  createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
  updatedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
 },{timestamps:true});
@@ -144,7 +145,8 @@ const resourceApprovalSchema=new Schema({
  reason:{type:String,trim:true,maxlength:1000,default:""}
 },{timestamps:{createdAt:true,updatedAt:false}});
 resourceApprovalSchema.index({organizationId:1,bookingId:1,createdAt:-1});
-\nexport const User=(mongoose.models.User as mongoose.Model<any>|undefined)??mongoose.model<any>("User",userSchema);
+
+export const User=(mongoose.models.User as mongoose.Model<any>|undefined)??mongoose.model<any>("User",userSchema);
 export const Organization=(mongoose.models.Organization as mongoose.Model<any>|undefined)??mongoose.model<any>("Organization",organizationSchema);
 export const Membership=(mongoose.models.Membership as mongoose.Model<any>|undefined)??mongoose.model<any>("Membership",membershipSchema);
 export const Session=(mongoose.models.Session as mongoose.Model<any>|undefined)??mongoose.model<any>("Session",sessionSchema);
