@@ -4,23 +4,25 @@
 
 - `apps/web`: React + TypeScript interface built with Vite.
 - `apps/api`: Express + TypeScript HTTP API.
-- MongoDB is the intended persistence layer; Mongoose is installed for future domain persistence. No research-domain collections are claimed in this milestone.
+- MongoDB/Mongoose persists accounts, organizations, memberships and sessions. Research-domain collections are future milestones.
 
 ## API conventions
 
 - Version HTTP routes under `/api/v1`.
 - Return structured JSON errors with stable machine-readable codes.
 - Validate environment variables at process startup.
-- Apply Helmet, a bounded JSON body parser and an explicit CORS origin.
+- Apply Helmet, bounded JSON parsing and explicit credentialed CORS.
 - Keep health checks independent of MongoDB availability.
 
-## Research data handling
+## Security and research data handling
 
-- Use synthetic data in development and tests.
-- Never commit participant information, unpublished research, credentials, or regulated datasets.
-- Future dataset/evidence features should store controlled metadata and references, not arbitrary filesystem paths.
-- Research protocol and approval history should be designed for traceability when those capabilities are implemented.
+- Passwords use scrypt with independent random salts.
+- Access JWTs are short-lived and signed with HMAC-SHA256; protected requests also check persisted session and active account state.
+- Refresh tokens are opaque random values, stored as SHA-256 digests and rotated atomically.
+- Refresh cookies are HttpOnly, SameSite=Strict and Secure in production.
+- Membership is resolved server-side for every organization-scoped request.
+- Use synthetic research data. Never commit participant information, unpublished research or credentials.
 
 ## Current limitations
 
-This foundation does not yet provide authentication, organization tenancy, projects, studies, protocols, dataset registry, equipment booking, approvals, audit history, search, analytics, or production deployment configuration.
+No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitations, key rotation, independent security review, project/study APIs, protocol workflows, dataset registry, equipment booking, approvals, audit history, search or analytics.

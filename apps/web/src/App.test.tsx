@@ -1,12 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
-import { App } from "./App";
-describe("ResearchOps landing experience",()=>{
-  it("communicates product direction without claiming planned features are live",()=>{
-    const html=renderToStaticMarkup(<App />);
-    expect(html).toContain("Research moves");
-    expect(html).toContain("Research projects");
-    expect(html).toContain("Shared resources");
-    expect(html).toContain("PLANNED");
-  });
+import {describe,expect,it} from "vitest";
+import {renderToStaticMarkup} from "react-dom/server";
+import {App} from "./App";
+describe("ResearchOps identity experience",()=>{
+ it("renders secure account creation and organization access messaging",()=>{
+  const html=renderToStaticMarkup(<App />);
+  expect(html).toContain("Create your research workspace");
+  expect(html).toContain("Organization-scoped roles");
+  expect(html).toContain("Identity foundation");
+ });
 });
