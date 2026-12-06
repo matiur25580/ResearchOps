@@ -1,6 +1,6 @@
 import {Router,type Request,type Response} from "express";
 import {z} from "zod";
-import {ResearchAuditEvent,ResearchMilestone,ResearchProject,ResearchProtocol,ResearchStudy} from "../models/index.js";
+import {Membership,ResearchAuditEvent,ResearchMilestone,ResearchProject,ResearchProtocol,ResearchStudy} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
 import {canTransition} from "../domain/lifecycle.js";
 export const researchRouter=Router();
@@ -34,6 +34,7 @@ researchRouter.get("/organizations/:organizationId/projects",async(req,res)=>{
 researchRouter.post("/organizations/:organizationId/projects",role(...managers),async(req,res)=>{
  const parsed=projectCreate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide a valid project name, unique code and optional description.");return;}
  const ownerId=parsed.data.ownerId??actorId(req);
+ if(!await Membership.exists({organizationId:orgId(req),userId:ownerId,status:"active"})){res.status(400).json({error:{code:"INVALID_OWNER",message:"Project owner must be an active member of this organization."}});return;}
  const project=await ResearchProject.create({organizationId:orgId(req),...parsed.data,code:parsed.data.code.toUpperCase(),ownerId,createdBy:actorId(req),updatedBy:actorId(req)});
  await audit(req,"project",String(project._id),"created");
  res.status(201).json({project});
@@ -63,7 +64,8 @@ researchRouter.get("/organizations/:organizationId/projects/:projectId/studies",
 researchRouter.post("/organizations/:organizationId/projects/:projectId/studies",role(...contributors),async(req,res)=>{
  const parsed=studyCreate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide valid study details and a valid date range.");return;}
  const project=await ResearchProject.findOne({_id:req.params.projectId,organizationId:orgId(req)}).select("_id");if(!project){missing(res);return;}
- const study=await ResearchStudy.create({organizationId:orgId(req),projectId:project._id,...parsed.data,code:parsed.data.code.toUpperCase(),leadId:parsed.data.leadId??actorId(req),createdBy:actorId(req),updatedBy:actorId(req)});
+ const leadId=parsed.data.leadId??actorId(req);if(!await Membership.exists({organizationId:orgId(req),userId:leadId,status:"active"})){res.status(400).json({error:{code:"INVALID_LEAD",message:"Study lead must be an active member of this organization."}});return;}
+ const study=await ResearchStudy.create({organizationId:orgId(req),projectId:project._id,...parsed.data,code:parsed.data.code.toUpperCase(),leadId,createdBy:actorId(req),updatedBy:actorId(req)});
  await audit(req,"study",String(study._id),"created");res.status(201).json({study});
 });
 researchRouter.patch("/organizations/:organizationId/studies/:studyId",role(...contributors),async(req,res)=>{
@@ -114,6 +116,7 @@ researchRouter.post("/organizations/:organizationId/projects/:projectId/mileston
  const parsed=milestoneCreate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide a valid milestone title and optional assignment/date.");return;}
  const project=await ResearchProject.findOne({_id:req.params.projectId,organizationId:orgId(req)}).select("_id");if(!project){missing(res);return;}
  if(parsed.data.studyId){const study=await ResearchStudy.findOne({_id:parsed.data.studyId,projectId:project._id,organizationId:orgId(req)}).select("_id");if(!study){res.status(400).json({error:{code:"INVALID_STUDY_REFERENCE",message:"The selected study does not belong to this project."}});return;}}
+ if(parsed.data.assigneeId&&!await Membership.exists({organizationId:orgId(req),userId:parsed.data.assigneeId,status:"active"})){res.status(400).json({error:{code:"INVALID_ASSIGNEE",message:"Milestone assignee must be an active member of this organization."}});return;}
  const milestone=await ResearchMilestone.create({organizationId:orgId(req),projectId:project._id,...parsed.data,createdBy:actorId(req),updatedBy:actorId(req)});
  await audit(req,"milestone",String(milestone._id),"created");res.status(201).json({milestone});
 });
