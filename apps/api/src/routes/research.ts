@@ -46,6 +46,7 @@ researchRouter.get("/organizations/:organizationId/projects/:projectId",async(re
 });
 researchRouter.patch("/organizations/:organizationId/projects/:projectId",role(...managers),async(req,res)=>{
  const parsed=projectUpdate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide at least one valid project field.");return;}
+ if(parsed.data.ownerId&&!await Membership.exists({organizationId:orgId(req),userId:parsed.data.ownerId,status:"active"})){res.status(400).json({error:{code:"INVALID_OWNER",message:"Project owner must be an active member of this organization."}});return;}
  const project=await ResearchProject.findOneAndUpdate({_id:req.params.projectId,organizationId:orgId(req),status:{$ne:"archived"}},{$set:{...parsed.data,updatedBy:actorId(req)}},{new:true,runValidators:true});
  if(!project){missing(res);return;}await audit(req,"project",String(project._id),"updated");res.json({project});
 });
@@ -70,6 +71,7 @@ researchRouter.post("/organizations/:organizationId/projects/:projectId/studies"
 });
 researchRouter.patch("/organizations/:organizationId/studies/:studyId",role(...contributors),async(req,res)=>{
  const parsed=studyUpdate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide at least one valid study field.");return;}
+ if(parsed.data.leadId&&!await Membership.exists({organizationId:orgId(req),userId:parsed.data.leadId,status:"active"})){res.status(400).json({error:{code:"INVALID_LEAD",message:"Study lead must be an active member of this organization."}});return;}
  const study=await ResearchStudy.findOneAndUpdate({_id:req.params.studyId,organizationId:orgId(req),status:{$nin:["completed","archived"]}},{$set:{...parsed.data,updatedBy:actorId(req)}},{new:true,runValidators:true});
  if(!study){missing(res);return;}await audit(req,"study",String(study._id),"updated");res.json({study});
 });
