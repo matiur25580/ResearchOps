@@ -4,7 +4,7 @@
 
 - `apps/web`: React + TypeScript interface built with Vite.
 - `apps/api`: Express + TypeScript HTTP API.
-- MongoDB/Mongoose persists accounts, organizations, memberships and sessions. Research-domain collections are future milestones.
+- MongoDB/Mongoose persists accounts, organizations, memberships, sessions and tenant-scoped research projects, studies, protocols, milestones and append-only research activity events.
 
 ## API conventions
 
@@ -25,4 +25,4 @@
 
 ## Current limitations
 
-No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitations, key rotation, independent security review, project/study APIs, protocol workflows, dataset registry, equipment booking, approvals, audit history, search or analytics.
+No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitations, key rotation, independent security review, dataset registry, equipment booking, research approvals beyond protocol review, full-text search or analytics.

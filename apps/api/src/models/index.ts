@@ -26,7 +26,79 @@ const sessionSchema=new Schema({
  userAgent:{type:String,maxlength:500},
  ipAddress:{type:String,maxlength:80}
 },{timestamps:true});
+const projectSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ name:{type:String,required:true,trim:true,maxlength:160},
+ code:{type:String,required:true,trim:true,uppercase:true,maxlength:32},
+ description:{type:String,trim:true,maxlength:4000,default:""},
+ status:{type:String,enum:["draft","active","on_hold","completed","archived"],default:"draft",index:true},
+ ownerId:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ updatedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:true});
+projectSchema.index({organizationId:1,code:1},{unique:true});
+projectSchema.index({organizationId:1,status:1,updatedAt:-1});
+const studySchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ projectId:{type:Schema.Types.ObjectId,ref:"ResearchProject",required:true,index:true},
+ title:{type:String,required:true,trim:true,maxlength:180},
+ code:{type:String,required:true,trim:true,uppercase:true,maxlength:32},
+ objective:{type:String,trim:true,maxlength:4000,default:""},
+ studyType:{type:String,enum:["observational","experimental","clinical","computational","qualitative","other"],default:"other"},
+ status:{type:String,enum:["draft","planned","active","paused","completed","archived"],default:"draft",index:true},
+ leadId:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ startDate:{type:Date,default:null},
+ endDate:{type:Date,default:null},
+ createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ updatedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:true});
+studySchema.index({organizationId:1,projectId:1,code:1},{unique:true});
+studySchema.index({organizationId:1,status:1,updatedAt:-1});
+const protocolSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ projectId:{type:Schema.Types.ObjectId,ref:"ResearchProject",required:true,index:true},
+ studyId:{type:Schema.Types.ObjectId,ref:"ResearchStudy",required:true,index:true},
+ title:{type:String,required:true,trim:true,maxlength:180},
+ version:{type:Number,required:true,min:1},
+ summary:{type:String,trim:true,maxlength:5000,default:""},
+ status:{type:String,enum:["draft","in_review","approved","retired"],default:"draft",index:true},
+ authoredBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ reviewedBy:{type:Schema.Types.ObjectId,ref:"User",default:null},
+ reviewedAt:{type:Date,default:null},
+ createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:true});
+protocolSchema.index({organizationId:1,studyId:1,version:1},{unique:true});
+const milestoneSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ projectId:{type:Schema.Types.ObjectId,ref:"ResearchProject",required:true,index:true},
+ studyId:{type:Schema.Types.ObjectId,ref:"ResearchStudy",default:null,index:true},
+ title:{type:String,required:true,trim:true,maxlength:180},
+ description:{type:String,trim:true,maxlength:3000,default:""},
+ status:{type:String,enum:["planned","in_progress","blocked","completed","cancelled"],default:"planned",index:true},
+ dueDate:{type:Date,default:null},
+ assigneeId:{type:Schema.Types.ObjectId,ref:"User",default:null},
+ completedAt:{type:Date,default:null},
+ createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ updatedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:true});
+milestoneSchema.index({organizationId:1,projectId:1,status:1,dueDate:1});
+const researchAuditSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ actorId:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ entityType:{type:String,enum:["project","study","protocol","milestone"],required:true},
+ entityId:{type:Schema.Types.ObjectId,required:true},
+ action:{type:String,enum:["created","updated","status_changed"],required:true},
+ fromStatus:{type:String,default:null},
+ toStatus:{type:String,default:null},
+ metadata:{type:Schema.Types.Mixed,default:{}}
+},{timestamps:{createdAt:true,updatedAt:false}});
+researchAuditSchema.index({organizationId:1,createdAt:-1});
 export const User=(mongoose.models.User as mongoose.Model<any>|undefined)??mongoose.model<any>("User",userSchema);
 export const Organization=(mongoose.models.Organization as mongoose.Model<any>|undefined)??mongoose.model<any>("Organization",organizationSchema);
 export const Membership=(mongoose.models.Membership as mongoose.Model<any>|undefined)??mongoose.model<any>("Membership",membershipSchema);
 export const Session=(mongoose.models.Session as mongoose.Model<any>|undefined)??mongoose.model<any>("Session",sessionSchema);
+export const ResearchProject=(mongoose.models.ResearchProject as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchProject",projectSchema);
+export const ResearchStudy=(mongoose.models.ResearchStudy as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchStudy",studySchema);
+export const ResearchProtocol=(mongoose.models.ResearchProtocol as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchProtocol",protocolSchema);
+export const ResearchMilestone=(mongoose.models.ResearchMilestone as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchMilestone",milestoneSchema);
+export const ResearchAuditEvent=(mongoose.models.ResearchAuditEvent as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchAuditEvent",researchAuditSchema);
