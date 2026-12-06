@@ -6,7 +6,7 @@ Enterprise research collaboration platform for coordinating projects, experiment
 
 1. **Enterprise foundation** — typed MERN workspaces, validated API configuration, secure defaults, health checks, tests and CI.
 2. **Identity and organization tenancy** — account registration/login, salted password hashing, short-lived access JWTs, rotating HttpOnly refresh sessions, organization provisioning, membership and role checks.
-3. **Research workspace** — planned: projects, studies, protocols, milestones and validated lifecycle transitions.
+3. **Research workspace** — tenant-scoped projects, studies, versioned protocols, milestones, lifecycle transitions and append-only activity events.
 4. **Shared resources** — planned: dataset metadata, equipment availability and approval workflows.
 5. **Research knowledge and audit** — planned: traceable decisions, searchable records and operational reporting.
 
