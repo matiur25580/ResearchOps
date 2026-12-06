@@ -193,7 +193,7 @@ researchRouter.patch("/organizations/:organizationId/equipment/:equipmentId/stat
 researchRouter.get("/organizations/:organizationId/equipment/:equipmentId/availability",async(req,res)=>{
  const from=z.coerce.date().safeParse(req.query.from);const to=z.coerce.date().safeParse(req.query.to);
  if(!objectId.safeParse(req.params.equipmentId).success||!from.success||!to.success||to.data<=from.data){invalid(res,"Provide a valid equipment ID and a date range where to is after from.");return;}
- const equipment=await ResearchEquipment.findOne({_id:req.params.equipmentId,organizationId:orgId(req)}).lean();if(!equipment){missing(res);return;}
+ const equipment:any=await ResearchEquipment.findOne({_id:req.params.equipmentId,organizationId:orgId(req)}).lean();if(!equipment){missing(res);return;}
  const bookings=await EquipmentBooking.find({organizationId:orgId(req),equipmentId:equipment._id,status:"approved",startAt:{$lt:to.data},endAt:{$gt:from.data}}).select("startAt endAt status").sort({startAt:1}).lean();
  res.json({equipment:{id:String(equipment._id),name:equipment.name,availabilityStatus:equipment.availabilityStatus},bookings});
 });
