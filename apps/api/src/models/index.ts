@@ -93,7 +93,58 @@ const researchAuditSchema=new Schema({
  metadata:{type:Schema.Types.Mixed,default:{}}
 },{timestamps:{createdAt:true,updatedAt:false}});
 researchAuditSchema.index({organizationId:1,createdAt:-1});
-export const User=(mongoose.models.User as mongoose.Model<any>|undefined)??mongoose.model<any>("User",userSchema);
+
+const datasetSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ title:{type:String,required:true,trim:true,maxlength:180},
+ description:{type:String,trim:true,maxlength:4000,default:""},
+ classification:{type:String,enum:["public","internal","confidential","restricted"],default:"internal",index:true},
+ format:{type:String,required:true,trim:true,lowercase:true,maxlength:40},
+ recordCount:{type:Number,min:0,default:null},
+ sizeBytes:{type:Number,min:0,default:null},
+ storageReference:{type:String,trim:true,maxlength:2048,default:null},
+ ownerId:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ status:{type:String,enum:["draft","available","archived"],default:"draft",index:true},
+ createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ updatedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:true});
+datasetSchema.index({organizationId:1,status:1,classification:1,updatedAt:-1});
+const equipmentSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ name:{type:String,required:true,trim:true,maxlength:160},
+ assetCode:{type:String,required:true,trim:true,uppercase:true,maxlength:40},
+ category:{type:String,required:true,trim:true,maxlength:80},
+ description:{type:String,trim:true,maxlength:3000,default:""},
+ location:{type:String,trim:true,maxlength:240,default:""},
+ availabilityStatus:{type:String,enum:["available","maintenance","retired"],default:"available",index:true},
+ createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ updatedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:true});
+equipmentSchema.index({organizationId:1,assetCode:1},{unique:true});
+equipmentSchema.index({organizationId:1,availabilityStatus:1,name:1});
+const bookingSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ equipmentId:{type:Schema.Types.ObjectId,ref:"ResearchEquipment",required:true,index:true},
+ requestedBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ startAt:{type:Date,required:true},
+ endAt:{type:Date,required:true},
+ purpose:{type:String,required:true,trim:true,minlength:10,maxlength:2000},
+ status:{type:String,enum:["pending","approved","rejected","cancelled"],default:"pending",index:true},
+ decidedBy:{type:Schema.Types.ObjectId,ref:"User",default:null},
+ decidedAt:{type:Date,default:null},
+ decisionReason:{type:String,trim:true,maxlength:1000,default:""}
+},{timestamps:true});
+bookingSchema.index({organizationId:1,equipmentId:1,status:1,startAt:1,endAt:1});
+bookingSchema.index({organizationId:1,requestedBy:1,createdAt:-1});
+const resourceApprovalSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ bookingId:{type:Schema.Types.ObjectId,ref:"EquipmentBooking",required:true,index:true},
+ actorId:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ decision:{type:String,enum:["approved","rejected"],required:true},
+ reason:{type:String,trim:true,maxlength:1000,default:""}
+},{timestamps:{createdAt:true,updatedAt:false}});
+resourceApprovalSchema.index({organizationId:1,bookingId:1,createdAt:-1});
+\nexport const User=(mongoose.models.User as mongoose.Model<any>|undefined)??mongoose.model<any>("User",userSchema);
 export const Organization=(mongoose.models.Organization as mongoose.Model<any>|undefined)??mongoose.model<any>("Organization",organizationSchema);
 export const Membership=(mongoose.models.Membership as mongoose.Model<any>|undefined)??mongoose.model<any>("Membership",membershipSchema);
 export const Session=(mongoose.models.Session as mongoose.Model<any>|undefined)??mongoose.model<any>("Session",sessionSchema);
@@ -102,3 +153,8 @@ export const ResearchStudy=(mongoose.models.ResearchStudy as mongoose.Model<any>
 export const ResearchProtocol=(mongoose.models.ResearchProtocol as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchProtocol",protocolSchema);
 export const ResearchMilestone=(mongoose.models.ResearchMilestone as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchMilestone",milestoneSchema);
 export const ResearchAuditEvent=(mongoose.models.ResearchAuditEvent as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchAuditEvent",researchAuditSchema);
+
+export const ResearchDataset=(mongoose.models.ResearchDataset as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchDataset",datasetSchema);
+export const ResearchEquipment=(mongoose.models.ResearchEquipment as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchEquipment",equipmentSchema);
+export const EquipmentBooking=(mongoose.models.EquipmentBooking as mongoose.Model<any>|undefined)??mongoose.model<any>("EquipmentBooking",bookingSchema);
+export const ResourceApproval=(mongoose.models.ResourceApproval as mongoose.Model<any>|undefined)??mongoose.model<any>("ResourceApproval",resourceApprovalSchema);
