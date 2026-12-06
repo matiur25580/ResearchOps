@@ -1,6 +1,6 @@
 import {Router,type Request,type Response} from "express";
 import {z} from "zod";
-import {Membership,ResearchAuditEvent,ResearchMilestone,ResearchProject,ResearchProtocol,ResearchStudy} from "../models/index.js";
+import {EquipmentBooking,Membership,ResourceApproval,ResearchAuditEvent,ResearchDataset,ResearchEquipment,ResearchMilestone,ResearchProject,ResearchProtocol,ResearchStudy} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
 import {canTransition} from "../domain/lifecycle.js";
 export const researchRouter=Router();
@@ -132,4 +132,108 @@ researchRouter.patch("/organizations/:organizationId/milestones/:milestoneId/sta
 researchRouter.get("/organizations/:organizationId/audit-events",async(req,res)=>{
  const {page,limit,skip}=pageOptions(req);const [items,total]=await Promise.all([ResearchAuditEvent.find({organizationId:orgId(req)}).sort({createdAt:-1}).skip(skip).limit(limit).lean(),ResearchAuditEvent.countDocuments({organizationId:orgId(req)})]);
  res.json({items,page,limit,total,pages:Math.ceil(total/limit)});
+});
+
+const datasetCreate=z.object({title:z.string().trim().min(2).max(180),description:z.string().trim().max(4000).optional(),classification:z.enum(["public","internal","confidential","restricted"]).default("internal"),format:z.string().trim().min(1).max(40),recordCount:z.number().int().min(0).optional(),sizeBytes:z.number().int().min(0).optional(),storageReference:z.string().url().refine(v=>v.startsWith("https://"),"Storage reference must use HTTPS.").max(2048).optional(),ownerId:objectId.optional()});
+const datasetUpdate=z.object({title:z.string().trim().min(2).max(180).optional(),description:z.string().trim().max(4000).optional(),classification:z.enum(["public","internal","confidential","restricted"]).optional(),format:z.string().trim().min(1).max(40).optional(),recordCount:z.number().int().min(0).nullable().optional(),sizeBytes:z.number().int().min(0).nullable().optional(),storageReference:z.string().url().refine(v=>v.startsWith("https://"),"Storage reference must use HTTPS.").max(2048).nullable().optional()}).refine(v=>Object.keys(v).length>0);
+const equipmentCreate=z.object({name:z.string().trim().min(2).max(160),assetCode:z.string().trim().min(2).max(40).regex(/^[a-z0-9-]+$/i),category:z.string().trim().min(2).max(80),description:z.string().trim().max(3000).optional(),location:z.string().trim().max(240).optional()});
+const equipmentUpdate=z.object({name:z.string().trim().min(2).max(160).optional(),category:z.string().trim().min(2).max(80).optional(),description:z.string().trim().max(3000).optional(),location:z.string().trim().max(240).optional()}).refine(v=>Object.keys(v).length>0);
+const bookingCreate=z.object({equipmentId:objectId,startAt:z.coerce.date(),endAt:z.coerce.date(),purpose:z.string().trim().min(10).max(2000)}).refine(v=>v.endAt>v.startAt,{message:"Booking end must be after its start."}).refine(v=>v.startAt>new Date(),{message:"Bookings must start in the future."});
+const bookingDecision=z.object({decision:z.enum(["approved","rejected"]),reason:z.string().trim().max(1000).optional()});
+const datasetRoles=["owner","admin","principal_investigator","data_steward"];
+const resourceContributors=["owner","admin","principal_investigator","researcher","data_steward"];
+researchRouter.get("/organizations/:organizationId/datasets",async(req,res)=>{
+ const {page,limit,skip}=pageOptions(req);const filter:any={organizationId:orgId(req)};
+ if(typeof req.query.status==="string")filter.status=req.query.status;
+ if(typeof req.query.classification==="string")filter.classification=req.query.classification;
+ const [items,total]=await Promise.all([ResearchDataset.find(filter).sort({updatedAt:-1}).skip(skip).limit(limit).lean(),ResearchDataset.countDocuments(filter)]);
+ res.json({items,page,limit,total,pages:Math.ceil(total/limit)});
+});
+researchRouter.post("/organizations/:organizationId/datasets",role(...resourceContributors),async(req,res)=>{
+ const parsed=datasetCreate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide valid dataset metadata. Storage references must be HTTPS URLs.");return;}
+ const ownerId=parsed.data.ownerId??actorId(req);
+ if(!await Membership.exists({organizationId:orgId(req),userId:ownerId,status:"active"})){invalid(res,"Dataset owner must be an active member of this organization.");return;}
+ const dataset=await ResearchDataset.create({organizationId:orgId(req),...parsed.data,ownerId,createdBy:actorId(req),updatedBy:actorId(req)});
+ await audit(req,"dataset",String(dataset._id),"created");res.status(201).json({dataset});
+});
+researchRouter.patch("/organizations/:organizationId/datasets/:datasetId",role(...datasetRoles),async(req,res)=>{
+ const parsed=datasetUpdate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide at least one valid dataset metadata field.");return;}
+ const dataset=await ResearchDataset.findOneAndUpdate({_id:req.params.datasetId,organizationId:orgId(req),status:{$ne:"archived"}},{$set:{...parsed.data,updatedBy:actorId(req)}},{new:true,runValidators:true});
+ if(!dataset){missing(res);return;}await audit(req,"dataset",String(dataset._id),"updated");res.json({dataset});
+});
+researchRouter.patch("/organizations/:organizationId/datasets/:datasetId/status",role(...datasetRoles),async(req,res)=>{
+ const parsed=z.object({status:z.enum(["draft","available","archived"])}).safeParse(req.body);if(!parsed.success){invalid(res,"Choose draft, available or archived.");return;}
+ const dataset=await ResearchDataset.findOne({_id:req.params.datasetId,organizationId:orgId(req)});if(!dataset){missing(res);return;}
+ if(dataset.status==="archived"||dataset.status===parsed.data.status){res.status(409).json({error:{code:"INVALID_TRANSITION",message:"Archived datasets are terminal; choose a different lifecycle state."}});return;}
+ const previous=dataset.status;dataset.status=parsed.data.status;dataset.updatedBy=actorId(req);await dataset.save();await audit(req,"dataset",String(dataset._id),"status_changed",previous,dataset.status);res.json({dataset});
+});
+researchRouter.get("/organizations/:organizationId/equipment",async(req,res)=>{
+ const {page,limit,skip}=pageOptions(req);const filter:any={organizationId:orgId(req)};
+ if(typeof req.query.status==="string")filter.availabilityStatus=req.query.status;
+ const [items,total]=await Promise.all([ResearchEquipment.find(filter).sort({name:1}).skip(skip).limit(limit).lean(),ResearchEquipment.countDocuments(filter)]);
+ res.json({items,page,limit,total,pages:Math.ceil(total/limit)});
+});
+researchRouter.post("/organizations/:organizationId/equipment",role(...managers),async(req,res)=>{
+ const parsed=equipmentCreate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide a valid equipment name, asset code and category.");return;}
+ const equipment=await ResearchEquipment.create({organizationId:orgId(req),...parsed.data,assetCode:parsed.data.assetCode.toUpperCase(),createdBy:actorId(req),updatedBy:actorId(req)});
+ await audit(req,"equipment",String(equipment._id),"created");res.status(201).json({equipment});
+});
+researchRouter.patch("/organizations/:organizationId/equipment/:equipmentId",role(...managers),async(req,res)=>{
+ const parsed=equipmentUpdate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide at least one valid equipment field.");return;}
+ const equipment=await ResearchEquipment.findOneAndUpdate({_id:req.params.equipmentId,organizationId:orgId(req),availabilityStatus:{$ne:"retired"}},{$set:{...parsed.data,updatedBy:actorId(req)}},{new:true,runValidators:true});
+ if(!equipment){missing(res);return;}await audit(req,"equipment",String(equipment._id),"updated");res.json({equipment});
+});
+researchRouter.patch("/organizations/:organizationId/equipment/:equipmentId/status",role(...managers),async(req,res)=>{
+ const parsed=z.object({status:z.enum(["available","maintenance","retired"])}).safeParse(req.body);if(!parsed.success){invalid(res,"Choose available, maintenance or retired.");return;}
+ const equipment=await ResearchEquipment.findOne({_id:req.params.equipmentId,organizationId:orgId(req)});if(!equipment){missing(res);return;}
+ if(equipment.availabilityStatus==="retired"||equipment.availabilityStatus===parsed.data.status){res.status(409).json({error:{code:"INVALID_TRANSITION",message:"Retired equipment is terminal; choose a different availability state."}});return;}
+ if(parsed.data.status!=="available"&&await EquipmentBooking.exists({organizationId:orgId(req),equipmentId:equipment._id,status:"approved",endAt:{$gt:new Date()}})){res.status(409).json({error:{code:"ACTIVE_BOOKINGS_EXIST",message:"Resolve future approved bookings before changing equipment availability."}});return;}
+ const previous=equipment.availabilityStatus;equipment.availabilityStatus=parsed.data.status;equipment.updatedBy=actorId(req);await equipment.save();await audit(req,"equipment",String(equipment._id),"status_changed",previous,equipment.availabilityStatus);res.json({equipment});
+});
+researchRouter.get("/organizations/:organizationId/equipment/:equipmentId/availability",async(req,res)=>{
+ const from=z.coerce.date().safeParse(req.query.from);const to=z.coerce.date().safeParse(req.query.to);
+ if(!objectId.safeParse(req.params.equipmentId).success||!from.success||!to.success||to.data<=from.data){invalid(res,"Provide a valid equipment ID and a date range where to is after from.");return;}
+ const equipment=await ResearchEquipment.findOne({_id:req.params.equipmentId,organizationId:orgId(req)}).lean();if(!equipment){missing(res);return;}
+ const bookings=await EquipmentBooking.find({organizationId:orgId(req),equipmentId:equipment._id,status:"approved",startAt:{$lt:to.data},endAt:{$gt:from.data}}).select("startAt endAt status").sort({startAt:1}).lean();
+ res.json({equipment:{id:String(equipment._id),name:equipment.name,availabilityStatus:equipment.availabilityStatus},bookings});
+});
+researchRouter.get("/organizations/:organizationId/bookings",async(req,res)=>{
+ const {page,limit,skip}=pageOptions(req);const filter:any={organizationId:orgId(req)};
+ if(typeof req.query.status==="string")filter.status=req.query.status;
+ const [items,total]=await Promise.all([EquipmentBooking.find(filter).populate("equipmentId","name assetCode").populate("requestedBy","name email").sort({createdAt:-1}).skip(skip).limit(limit).lean(),EquipmentBooking.countDocuments(filter)]);
+ res.json({items,page,limit,total,pages:Math.ceil(total/limit)});
+});
+researchRouter.post("/organizations/:organizationId/bookings",role(...resourceContributors),async(req,res)=>{
+ const parsed=bookingCreate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide an equipment ID, a future time range and a clear booking purpose.");return;}
+ const equipment=await ResearchEquipment.findOne({_id:parsed.data.equipmentId,organizationId:orgId(req),availabilityStatus:"available"});
+ if(!equipment){res.status(404).json({error:{code:"EQUIPMENT_UNAVAILABLE",message:"Equipment was not found or is not available for booking."}});return;}
+ const conflict=await EquipmentBooking.exists({organizationId:orgId(req),equipmentId:equipment._id,status:{$in:["pending","approved"]},startAt:{$lt:parsed.data.endAt},endAt:{$gt:parsed.data.startAt}});
+ if(conflict){res.status(409).json({error:{code:"BOOKING_CONFLICT",message:"This equipment already has an overlapping pending or approved booking."}});return;}
+ const booking=await EquipmentBooking.create({organizationId:orgId(req),...parsed.data,requestedBy:actorId(req)});
+ await audit(req,"booking",String(booking._id),"created");res.status(201).json({booking});
+});
+researchRouter.patch("/organizations/:organizationId/bookings/:bookingId/decision",role(...managers),async(req,res)=>{
+ const parsed=bookingDecision.safeParse(req.body);if(!parsed.success){invalid(res,"Choose approve or reject and provide an optional reason.");return;}
+ const booking=await EquipmentBooking.findOne({_id:req.params.bookingId,organizationId:orgId(req),status:"pending"});if(!booking){missing(res);return;}
+ if(String(booking.requestedBy)===actorId(req)){res.status(403).json({error:{code:"SELF_APPROVAL_BLOCKED",message:"Booking requesters cannot approve or reject their own requests."}});return;}
+ if(parsed.data.decision==="approved"){
+  const equipment=await ResearchEquipment.findOne({_id:booking.equipmentId,organizationId:orgId(req),availabilityStatus:"available"});if(!equipment){res.status(409).json({error:{code:"EQUIPMENT_UNAVAILABLE",message:"Equipment is no longer available."}});return;}
+  const conflict=await EquipmentBooking.exists({_id:{$ne:booking._id},organizationId:orgId(req),equipmentId:booking.equipmentId,status:"approved",startAt:{$lt:booking.endAt},endAt:{$gt:booking.startAt}});
+  if(conflict){res.status(409).json({error:{code:"BOOKING_CONFLICT",message:"An approved booking now overlaps this request."}});return;}
+ }
+ booking.status=parsed.data.decision;booking.decidedBy=actorId(req);booking.decidedAt=new Date();booking.decisionReason=parsed.data.reason??"";await booking.save();
+ await ResourceApproval.create({organizationId:orgId(req),bookingId:booking._id,actorId:actorId(req),decision:parsed.data.decision,reason:parsed.data.reason??""});
+ await audit(req,"booking",String(booking._id),"status_changed","pending",booking.status);
+ res.json({booking});
+});
+researchRouter.patch("/organizations/:organizationId/bookings/:bookingId/cancel",async(req,res)=>{
+ const booking=await EquipmentBooking.findOne({_id:req.params.bookingId,organizationId:orgId(req),status:{$in:["pending","approved"]}});if(!booking){missing(res);return;}
+ const isRequester=String(booking.requestedBy)===actorId(req);const isManager=managers.includes(req.membership!.role);
+ if(!isRequester&&!isManager){res.status(403).json({error:{code:"FORBIDDEN",message:"Only the requester or an organization manager can cancel this booking."}});return;}
+ if(booking.status==="approved"&&booking.startAt<=new Date()){res.status(409).json({error:{code:"BOOKING_ALREADY_STARTED",message:"An approved booking cannot be cancelled after its start time."}});return;}
+ const previous=booking.status;booking.status="cancelled";await booking.save();await audit(req,"booking",String(booking._id),"status_changed",previous,"cancelled");res.json({booking});
+});
+researchRouter.get("/organizations/:organizationId/bookings/:bookingId/approvals",async(req,res)=>{
+ const booking=await EquipmentBooking.findOne({_id:req.params.bookingId,organizationId:orgId(req)}).select("_id");if(!booking){missing(res);return;}
+ const items=await ResourceApproval.find({organizationId:orgId(req),bookingId:booking._id}).populate("actorId","name email").sort({createdAt:-1}).lean();res.json({items});
 });
