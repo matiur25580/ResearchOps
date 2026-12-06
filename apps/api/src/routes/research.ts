@@ -20,7 +20,7 @@ function invalid(res:Response,message:string){res.status(400).json({error:{code:
 function missing(res:Response){res.status(404).json({error:{code:"RESOURCE_NOT_FOUND",message:"The requested research resource was not found in this organization."}});}
 const orgId=(req:Request)=>req.membership!.organizationId;
 const actorId=(req:Request)=>req.auth!.userId;
-async function audit(req:Request,entityType:"project"|"study"|"protocol"|"milestone",entityId:string,action:"created"|"updated"|"status_changed",fromStatus?:string,toStatus?:string){
+async function audit(req:Request,entityType:"project"|"study"|"protocol"|"milestone"|"dataset"|"equipment"|"booking",entityId:string,action:"created"|"updated"|"status_changed",fromStatus?:string,toStatus?:string){
  await ResearchAuditEvent.create({organizationId:orgId(req),actorId:actorId(req),entityType,entityId,action,fromStatus:fromStatus??null,toStatus:toStatus??null});
 }
 function pageOptions(req:Request){const page=Math.max(1,Math.min(10000,Number(req.query.page)||1));const limit=Math.max(1,Math.min(100,Number(req.query.limit)||20));return{page,limit,skip:(page-1)*limit};}
@@ -134,7 +134,7 @@ researchRouter.get("/organizations/:organizationId/audit-events",async(req,res)=
  res.json({items,page,limit,total,pages:Math.ceil(total/limit)});
 });
 
-const datasetCreate=z.object({title:z.string().trim().min(2).max(180),description:z.string().trim().max(4000).optional(),classification:z.enum(["public","internal","confidential","restricted"]).default("internal"),format:z.string().trim().min(1).max(40),recordCount:z.number().int().min(0).optional(),sizeBytes:z.number().int().min(0).optional(),storageReference:z.string().url().refine(v=>v.startsWith("https://"),"Storage reference must use HTTPS.").max(2048).optional(),ownerId:objectId.optional()});
+const datasetCreate=z.object({title:z.string().trim().min(2).max(180),description:z.string().trim().max(4000).optional(),classification:z.enum(["public","internal","confidential","restricted"]).default("internal"),format:z.string().trim().min(1).max(40),recordCount:z.number().int().min(0).optional(),sizeBytes:z.number().int().min(0).optional(),storageReference:z.string().max(2048).url().refine(v=>v.startsWith("https://"),"Storage reference must use HTTPS.").optional(),ownerId:objectId.optional()});
 const datasetUpdate=z.object({title:z.string().trim().min(2).max(180).optional(),description:z.string().trim().max(4000).optional(),classification:z.enum(["public","internal","confidential","restricted"]).optional(),format:z.string().trim().min(1).max(40).optional(),recordCount:z.number().int().min(0).nullable().optional(),sizeBytes:z.number().int().min(0).nullable().optional(),storageReference:z.string().url().refine(v=>v.startsWith("https://"),"Storage reference must use HTTPS.").max(2048).nullable().optional()}).refine(v=>Object.keys(v).length>0);
 const equipmentCreate=z.object({name:z.string().trim().min(2).max(160),assetCode:z.string().trim().min(2).max(40).regex(/^[a-z0-9-]+$/i),category:z.string().trim().min(2).max(80),description:z.string().trim().max(3000).optional(),location:z.string().trim().max(240).optional()});
 const equipmentUpdate=z.object({name:z.string().trim().min(2).max(160).optional(),category:z.string().trim().min(2).max(80).optional(),description:z.string().trim().max(3000).optional(),location:z.string().trim().max(240).optional()}).refine(v=>Object.keys(v).length>0);
@@ -217,9 +217,12 @@ researchRouter.patch("/organizations/:organizationId/bookings/:bookingId/decisio
  const booking=await EquipmentBooking.findOne({_id:req.params.bookingId,organizationId:orgId(req),status:"pending"});if(!booking){missing(res);return;}
  if(String(booking.requestedBy)===actorId(req)){res.status(403).json({error:{code:"SELF_APPROVAL_BLOCKED",message:"Booking requesters cannot approve or reject their own requests."}});return;}
  if(parsed.data.decision==="approved"){
+  if(booking.startAt<=new Date()){res.status(409).json({error:{code:"BOOKING_WINDOW_PASSED",message:"The requested booking window has already started."}});return;}
   const equipment=await ResearchEquipment.findOne({_id:booking.equipmentId,organizationId:orgId(req),availabilityStatus:"available"});if(!equipment){res.status(409).json({error:{code:"EQUIPMENT_UNAVAILABLE",message:"Equipment is no longer available."}});return;}
   const conflict=await EquipmentBooking.exists({_id:{$ne:booking._id},organizationId:orgId(req),equipmentId:booking.equipmentId,status:"approved",startAt:{$lt:booking.endAt},endAt:{$gt:booking.startAt}});
   if(conflict){res.status(409).json({error:{code:"BOOKING_CONFLICT",message:"An approved booking now overlaps this request."}});return;}
+  const revision=Number(equipment.bookingRevision??0);const lock=await ResearchEquipment.updateOne({_id:equipment._id,organizationId:orgId(req),availabilityStatus:"available",bookingRevision:revision},{$inc:{bookingRevision:1}});
+  if(lock.modifiedCount!==1){res.status(409).json({error:{code:"BOOKING_RETRY_REQUIRED",message:"Equipment availability changed during approval. Refresh and retry."}});return;}
  }
  booking.status=parsed.data.decision;booking.decidedBy=actorId(req);booking.decidedAt=new Date();booking.decisionReason=parsed.data.reason??"";await booking.save();
  await ResourceApproval.create({organizationId:orgId(req),bookingId:booking._id,actorId:actorId(req),decision:parsed.data.decision,reason:parsed.data.reason??""});
