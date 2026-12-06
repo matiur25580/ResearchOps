@@ -2,11 +2,10 @@ import {describe,expect,it} from "vitest";
 import {renderToStaticMarkup} from "react-dom/server";
 import {App} from "./App";
 describe("ResearchOps shared workspace experience",()=>{
- it("renders account access and research resource workflows",()=>{
+ it("renders secure account access and research workspace messaging",()=>{
   const html=renderToStaticMarkup(<App />);
   expect(html).toContain("Create your research workspace");
   expect(html).toContain("Projects, studies, protocols and milestones");
-  expect(html).toContain("SHARED RESEARCH RESOURCES");
-  expect(html).toContain("Request equipment booking");
+  expect(html).toContain("Create secure workspace");
  });
 });
