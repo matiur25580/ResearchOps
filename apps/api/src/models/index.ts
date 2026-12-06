@@ -116,7 +116,7 @@ const equipmentSchema=new Schema({
  category:{type:String,required:true,trim:true,maxlength:80},
  description:{type:String,trim:true,maxlength:3000,default:""},
  location:{type:String,trim:true,maxlength:240,default:""},
- availabilityStatus:{type:String,enum:["available","maintenance","retired"],default:"available",index:true},
+ availabilityStatus:{type:String,enum:["available","maintenance","retired"],default:"available",index:true},\n bookingRevision:{type:Number,default:0,min:0},
  createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
  updatedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
 },{timestamps:true});
