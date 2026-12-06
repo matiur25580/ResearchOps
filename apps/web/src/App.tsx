@@ -28,6 +28,11 @@ export function App(){
   const data=await request(`/research/organizations/${organizationId}/projects`,{},accessToken);
   setProjects(data.items??[]);
  }
+ async function loadResources(accessToken:string,organizationId:string){
+  const [d,e,b]=await Promise.all([request(`/research/organizations/${organizationId}/datasets`,{},accessToken),request(`/research/organizations/${organizationId}/equipment`,{},accessToken),request(`/research/organizations/${organizationId}/bookings`,{},accessToken)]);
+  setDatasets(d.items??[]);setEquipment(e.items??[]);setBookings(b.items??[]);
+  setBookingEquipmentId(e.items?.find((item:Equipment)=>item.availabilityStatus==="available")?._id??"");
+ }
  async function hydrate(accessToken:string){
   const data=await request("/auth/me",{},accessToken);setProfile(data.user);setOrganizations(data.organizations);
   const first=data.organizations?.[0]?.id??"";setActiveOrg(first);
