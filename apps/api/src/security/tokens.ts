@@ -21,15 +21,22 @@ export function createAccessToken(userId:string,sessionId:string):string{
 }
 export function verifyAccessToken(token:string):{userId:string;sessionId:string}|null{
  try{
-  const [header,payload,signature]=token.split(".");
+  const parts=token.split(".");
+  if(parts.length!==3) return null;
+  const [header,payload,signature]=parts;
   if(!header||!payload||!signature) return null;
-  const h=JSON.parse(Buffer.from(header,"base64url").toString()) as {alg?:string;typ?:string};
+  const decodedHeader=Buffer.from(header,"base64url");
+  const decodedPayload=Buffer.from(payload,"base64url");
+  if(decodedHeader.toString("base64url")!==header||decodedPayload.toString("base64url")!==payload) return null;
+  const h=JSON.parse(decodedHeader.toString()) as {alg?:string;typ?:string};
   if(h.alg!=="HS256"||h.typ!=="JWT") return null;
   const content=`${header}.${payload}`;
   const expected=createHmac("sha256",env.JWT_SECRET).update(content).digest();
+  const expectedEncoded=expected.toString("base64url");
+  if(!/^[A-Za-z0-9_-]{43}$/.test(signature)||signature!==expectedEncoded) return null;
   const actual=Buffer.from(signature,"base64url");
   if(actual.length!==expected.length||!timingSafeEqual(actual,expected)) return null;
-  const p=JSON.parse(Buffer.from(payload,"base64url").toString()) as {sub?:string;sid?:string;exp?:number};
+  const p=JSON.parse(decodedPayload.toString()) as {sub?:string;sid?:string;exp?:number};
   if(!p.sub||!p.sid||!p.exp||p.exp<=Math.floor(Date.now()/1000)) return null;
   return {userId:p.sub,sessionId:p.sid};
  }catch{return null;}

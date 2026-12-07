@@ -1,4 +1,5 @@
 import {useEffect,useState,type FormEvent} from "react";
+import {KnowledgePanel} from "./KnowledgePanel";
 const API=import.meta.env.VITE_API_URL??"http://localhost:4000/api/v1";
 type Mode="register"|"login";
 type Profile={id:string;name:string;email:string};
@@ -106,6 +107,7 @@ export function App(){
     <h3 className="subhead approval-title">Equipment booking approvals</h3><div className="booking-list">{bookings.map(item=>{const requester=typeof item.requestedBy==="string"?item.requestedBy:item.requestedBy.name;const equipmentName=typeof item.equipmentId==="string"?"Equipment":item.equipmentId.name;return <article className="booking-card" key={item._id}><div><strong>{equipmentName}</strong><span>{requester} · {new Date(item.startAt).toLocaleString()} – {new Date(item.endAt).toLocaleString()}</span><small>{item.purpose}</small></div><div className="booking-actions"><span className={`state state-${item.status}`}>{item.status}</span>{item.status==="pending"&&canManageEquipment&&typeof item.requestedBy!=="string"&&item.requestedBy._id!==profile.id&&<><button onClick={()=>decideBooking(item._id,"approved")}>Approve</button><button className="secondary" onClick={()=>decideBooking(item._id,"rejected")}>Reject</button></>}</div></article>;})}{bookings.length===0&&<p className="empty-state">No equipment booking requests yet.</p>}</div>
     <p className="note">Only metadata and HTTPS storage references are recorded; this milestone does not upload files or store research data. Booking decisions are recorded separately and requesters cannot approve their own requests.</p>
    </section>
+   <KnowledgePanel token={token} organizationId={activeOrg} role={activeRole}/>
    {message&&<p className="message" role="status">{message}</p>}
   </section>:<section className="panel auth-panel">
    <div className="auth-copy"><p className="eyebrow">IDENTITY & ORGANIZATION TENANCY</p><h2>{mode==="register"?"Create your research workspace":"Welcome back"}</h2><p className="muted">One account for your research teams, with organization membership enforced server-side.</p><div className="security-points"><span>✓ Salted password hashing</span><span>✓ Rotating HttpOnly sessions</span><span>✓ Organization-scoped roles</span></div></div>

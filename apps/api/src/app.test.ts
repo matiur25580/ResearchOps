@@ -9,6 +9,10 @@ describe("ResearchOps API foundation",()=>{
     expect(response.body.service).toBe("researchops-api");
     expect(response.body.timestamp).toBeTypeOf("string");
   });
+  it("protects tenant knowledge endpoints behind organization authentication",async()=>{
+    const response=await request(app).get("/api/v1/knowledge/organizations/507f1f77bcf86cd799439011/knowledge");
+    expect(response.status).toBe(401);
+  });
   it("returns a structured not-found response",async()=>{
     const response=await request(app).get("/api/v1/missing");
     expect(response.status).toBe(404);
