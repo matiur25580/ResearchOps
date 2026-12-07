@@ -7,6 +7,7 @@ type Review={_id:string;submissionCode:string;title:string;summary:string;review
 type ReviewEvent={_id:string;eventType:string;fromStatus:string|null;toStatus:string;rationale:string;actorId:{name:string};createdAt:string};
 const API=import.meta.env.VITE_API_URL??"http://localhost:4000/api/v1";
 export function EthicsReviewPanel({token,organizationId,role,userId}:{token:string;organizationId:string;role:string;userId:string}){
+ const [members,setMembers]=useState<Member[]>([]);
  const [projects,setProjects]=useState<Project[]>([]),[studies,setStudies]=useState<Study[]>([]),[protocols,setProtocols]=useState<Protocol[]>([]),[reviews,setReviews]=useState<Review[]>([]);
  const [projectId,setProjectId]=useState(""),[studyId,setStudyId]=useState(""),[protocolId,setProtocolId]=useState("");
  const [submissionCode,setSubmissionCode]=useState(""),[title,setTitle]=useState(""),[summary,setSummary]=useState("");
