@@ -160,3 +160,39 @@ export const ResearchDataset=(mongoose.models.ResearchDataset as mongoose.Model<
 export const ResearchEquipment=(mongoose.models.ResearchEquipment as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchEquipment",equipmentSchema);
 export const EquipmentBooking=(mongoose.models.EquipmentBooking as mongoose.Model<any>|undefined)??mongoose.model<any>("EquipmentBooking",bookingSchema);
 export const ResourceApproval=(mongoose.models.ResourceApproval as mongoose.Model<any>|undefined)??mongoose.model<any>("ResourceApproval",resourceApprovalSchema);
+
+const knowledgeReferenceSchema=new Schema({label:{type:String,required:true,trim:true,maxlength:120},url:{type:String,required:true,trim:true,maxlength:2048}},{_id:false});
+const knowledgeRecordSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ title:{type:String,required:true,trim:true,maxlength:180},
+ summary:{type:String,required:true,trim:true,maxlength:2000},
+ content:{type:String,required:true,trim:true,maxlength:20000},
+ category:{type:String,enum:["methodology","finding","dataset_note","equipment_note","policy","meeting_note","other"],required:true,index:true},
+ tags:{type:[{type:String,trim:true,lowercase:true,maxlength:40}],default:[]},
+ projectId:{type:Schema.Types.ObjectId,ref:"ResearchProject",default:null,index:true},
+ studyId:{type:Schema.Types.ObjectId,ref:"ResearchStudy",default:null,index:true},
+ references:{type:[knowledgeReferenceSchema],default:[]},
+ authorId:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:{createdAt:true,updatedAt:false}});
+knowledgeRecordSchema.index({organizationId:1,category:1,createdAt:-1});
+knowledgeRecordSchema.index({organizationId:1,tags:1,createdAt:-1});
+knowledgeRecordSchema.index({title:"text",summary:"text",content:"text",tags:"text"},{weights:{title:5,summary:3,tags:2,content:1}});
+
+const researchDecisionSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ title:{type:String,required:true,trim:true,maxlength:180},
+ decisionType:{type:String,enum:["methodology","data_access","resource_allocation","protocol","publication","governance","other"],required:true,index:true},
+ outcome:{type:String,enum:["approved","rejected","deferred","recorded"],required:true,index:true},
+ rationale:{type:String,required:true,trim:true,minlength:10,maxlength:4000},
+ entityType:{type:String,enum:["project","study","protocol","milestone","dataset","equipment","booking"],default:null},
+ entityId:{type:Schema.Types.ObjectId,default:null},
+ projectId:{type:Schema.Types.ObjectId,ref:"ResearchProject",default:null,index:true},
+ studyId:{type:Schema.Types.ObjectId,ref:"ResearchStudy",default:null,index:true},
+ references:{type:[knowledgeReferenceSchema],default:[]},
+ decidedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:{createdAt:true,updatedAt:false}});
+researchDecisionSchema.index({organizationId:1,outcome:1,createdAt:-1});
+researchDecisionSchema.index({organizationId:1,decisionType:1,createdAt:-1});
+
+export const ResearchKnowledgeRecord=(mongoose.models.ResearchKnowledgeRecord as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchKnowledgeRecord",knowledgeRecordSchema);
+export const ResearchDecision=(mongoose.models.ResearchDecision as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchDecision",researchDecisionSchema);
