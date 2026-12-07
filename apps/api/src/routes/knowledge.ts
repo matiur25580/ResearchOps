@@ -1,6 +1,6 @@
 import {Router,type Request,type Response} from "express";
 import {z} from "zod";
-import {ResearchDecision,ResearchKnowledgeRecord,ResearchProject,ResearchStudy,ResearchAuditEvent} from "../models/index.js";
+import {EquipmentBooking,ResearchDecision,ResearchKnowledgeRecord,ResearchProject,ResearchStudy,ResearchProtocol,ResearchMilestone,ResearchDataset,ResearchEquipment,ResearchAuditEvent} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
 
 export const knowledgeRouter=Router();
@@ -80,8 +80,9 @@ knowledgeRouter.post("/organizations/:organizationId/decisions",role(managers),a
  const parsed=decisionBody.safeParse(req.body);if(!parsed.success){invalid(res,"Provide a valid decision, rationale and matching entity reference.");return;}
  if(!await linkedRecordsValid(orgId(req),parsed.data.projectId,parsed.data.studyId)){invalid(res,"Linked project and study must exist in this organization, and the study must belong to the project.");return;}
  if(parsed.data.entityType&&parsed.data.entityId){
-  const model:any={project:ResearchProject,study:ResearchStudy}[parsed.data.entityType]??null;
-  if(model&&!await model.exists({_id:parsed.data.entityId,organizationId:orgId(req)})){invalid(res,"The referenced entity does not exist in this organization.");return;}
+  const entityModels:Record<string,any>={project:ResearchProject,study:ResearchStudy,protocol:ResearchProtocol,milestone:ResearchMilestone,dataset:ResearchDataset,equipment:ResearchEquipment,booking:EquipmentBooking};
+  const model=entityModels[parsed.data.entityType];
+  if(!await model.exists({_id:parsed.data.entityId,organizationId:orgId(req)})){invalid(res,"The referenced entity does not exist in this organization.");return;}
  }
  const decision=await ResearchDecision.create({...parsed.data,organizationId:orgId(req),decidedBy:actorId(req)});
  await ResearchAuditEvent.create({organizationId:orgId(req),actorId:actorId(req),entityType:"project",entityId:decision.projectId??decision.entityId??decision._id,action:"created",metadata:{recordType:"decision",decisionId:String(decision._id),outcome:decision.outcome,title:decision.title}});
