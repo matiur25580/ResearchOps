@@ -13,7 +13,7 @@
 - Role checks separate research management, data stewardship, resource approval and governance decisions.
 - Same-organization validation for project/study links, resource ownership and decision entity references.
 - Protocol authors and booking requesters cannot approve their own submissions.
-- Equipment approval rechecks overlapping bookings and uses a revision compare-and-increment to serialize concurrent approvals.
+- Equipment booking creation and approval use MongoDB transactions with an equipment revision write, overlap recheck, and atomic booking/approval/audit persistence; transient write conflicts are retried by the MongoDB driver.
 - HTTPS-only dataset storage references and knowledge references; no file upload, download, proxy or remote fetch.
 - Bounded pagination, field sizes, tag/reference arrays, booking date ranges and JSON request size.
 - Append-only API routes for knowledge records, governance decisions, booking approval history and research audit events.
