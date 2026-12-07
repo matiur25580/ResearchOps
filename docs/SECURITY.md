@@ -17,7 +17,7 @@
 - HTTPS-only dataset storage references and knowledge references; no file upload, download, proxy or remote fetch.
 - Bounded pagination, field sizes, tag/reference arrays, booking date ranges and JSON request size.
 - Append-only API routes for knowledge records, governance decisions, ethics submission events, booking approval history and research audit events.
-- Ethics review submissions are tenant-scoped and linked to same-organization project/study/protocol records; protocol version is snapshotted. Review authors cannot approve their own submissions; assigned reviewer must be a different active manager/PI. Approval expiry and optional continuing-review dates are validated.
+- Ethics review submissions are tenant-scoped and linked to same-organization project/study/protocol records; protocol version is snapshotted. Authors may amend drafts or requested changes only; each amendment is recorded in the review event history. Review authors cannot approve their own submissions; assigned reviewer must be a different active manager/PI. Approval expiry and optional continuing-review dates are validated.
 
 ## Limitations and deployment requirements
 
