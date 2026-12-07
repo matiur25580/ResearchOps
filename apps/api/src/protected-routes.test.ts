@@ -13,7 +13,7 @@ describe("protected ResearchOps HTTP route contract", () => {
   const equipment = "507f1f77bcf86cd799439018";
   const booking = "507f1f77bcf86cd799439019";
   const research = `/api/v1/research/organizations/${org}`;
-  const knowledge = `/api/v1/knowledge/organizations/${org}`;
+  const knowledge = `/api/v1/knowledge/organizations/${org}`;\n  const ethics = `/api/v1/ethics/organizations/${org}`;
 
   it("rejects unauthenticated requests across every protected route family and method", async () => {
     const responses = await Promise.all([
@@ -60,10 +60,10 @@ describe("protected ResearchOps HTTP route contract", () => {
       request(app).post(`${knowledge}/knowledge`).send({}),
       request(app).get(`${knowledge}/decisions`),
       request(app).post(`${knowledge}/decisions`).send({}),
-      request(app).get(`${knowledge}/reports`)
+      request(app).get(`${knowledge}/reports`),\n\n      request(app).get(`${ethics}/reviews`),\n      request(app).post(`${ethics}/reviews`).send({}),\n      request(app).post(`${ethics}/reviews/${project}/submit`),\n      request(app).patch(`${ethics}/reviews/${project}/assign`).send({}),\n      request(app).post(`${ethics}/reviews/${project}/decision`).send({}),\n      request(app).get(`${ethics}/reviews/${project}/events`)
     ]);
 
-    expect(responses).toHaveLength(41);
+    expect(responses).toHaveLength(47);
     for (const response of responses) {
       expect(response.status).toBe(401);
       expect(response.body.error.code).toBe("UNAUTHENTICATED");
