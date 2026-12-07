@@ -105,6 +105,25 @@ Knowledge categories: methodology, finding, dataset_note, equipment_note, policy
 
 Decision types: methodology, data_access, resource_allocation, protocol, publication, governance, other. Outcomes: approved, rejected, deferred, recorded. Rationale 10–4,000 chars. Entity type and ID must be supplied together and the referenced entity must belong to the organization. Decisions are append-only through the API.
 
+
+## Ethics review governance
+
+All paths below are prefixed by `/ethics`.
+
+| Method | Path | Access | Contract |
+|---|---|---|---|
+| GET | `/organizations/:organizationId/reviews?page=&limit=&status=&reviewType=&studyId=` | Member | Paginated tenant-scoped ethics submission register |
+| POST | `/organizations/:organizationId/reviews` | Owner/admin/PI/researcher | Create a draft linked to a project, study and non-retired protocol version |
+| POST | `/organizations/:organizationId/reviews/:reviewId/submit` | Submitter or manager | Submit draft or resubmitted changes for independent review |
+| PATCH | `/organizations/:organizationId/reviews/:reviewId/assign` | Owner/admin/PI | Assign an active owner/admin/PI reviewer who is not the submission author |
+| POST | `/organizations/:organizationId/reviews/:reviewId/decision` | Owner/admin/PI; assigned reviewer when assigned | Approve, reject or request changes with a reason; approval requires future expiry and optional continuing-review date |
+| POST | `/organizations/:organizationId/reviews/:reviewId/close` | Owner/admin/PI | Close an approved or rejected review |
+| GET | `/organizations/:organizationId/reviews/:reviewId/events` | Member | Append-only submission, assignment and decision history |
+
+Submission metadata includes a tenant-unique code, review type, protocol version snapshot, risk classification, consent flag and data-protection assessment state. Lifecycle: draft → submitted → under_review → approved/rejected/changes_requested; requested changes may be resubmitted; approved or rejected records may be closed. Authors cannot assign themselves or decide their own submission. The current reviewer policy uses existing organization owner/admin/principal-investigator roles; a dedicated ethics-committee role and committee quorum are not implemented.
+
+The workflow stores administrative metadata only. It is not an IRB/REC certification, e-signature service, legal determination or substitute for institutional review. Do not submit participant identifiers, health information, consent forms, raw study data or confidential protocol attachments.
+
 ## Common response and error behavior
 
 - Paginated lists return `{ items, page, limit, total, pages }` (member listing, reports and specialized endpoints have their documented shapes).
