@@ -62,7 +62,7 @@ knowledgeRouter.post("/organizations/:organizationId/knowledge",role(contributor
  const parsed=recordBody.safeParse(req.body);if(!parsed.success){invalid(res,"Provide a valid knowledge record and HTTPS references.");return;}
  if(!await linkedRecordsValid(orgId(req),parsed.data.projectId,parsed.data.studyId)){invalid(res,"Linked project and study must exist in this organization, and the study must belong to the project.");return;}
  const record=await ResearchKnowledgeRecord.create({...parsed.data,organizationId:orgId(req),authorId:actorId(req),tags:[...new Set(parsed.data.tags.map(tag=>tag.toLowerCase()))]});
- await ResearchAuditEvent.create({organizationId:orgId(req),actorId:actorId(req),entityType:"project",entityId:record.projectId??record._id,action:"created",metadata:{recordType:"knowledge",recordId:String(record._id),title:record.title}});
+ await ResearchAuditEvent.create({organizationId:orgId(req),actorId:actorId(req),entityType:"knowledge",entityId:record._id,action:"created",metadata:{recordType:"knowledge",recordId:String(record._id),title:record.title}});
  res.status(201).json({record});
 });
 
@@ -85,7 +85,7 @@ knowledgeRouter.post("/organizations/:organizationId/decisions",role(managers),a
   if(!await model.exists({_id:parsed.data.entityId,organizationId:orgId(req)})){invalid(res,"The referenced entity does not exist in this organization.");return;}
  }
  const decision=await ResearchDecision.create({...parsed.data,organizationId:orgId(req),decidedBy:actorId(req)});
- await ResearchAuditEvent.create({organizationId:orgId(req),actorId:actorId(req),entityType:"project",entityId:decision.projectId??decision.entityId??decision._id,action:"created",metadata:{recordType:"decision",decisionId:String(decision._id),outcome:decision.outcome,title:decision.title}});
+ await ResearchAuditEvent.create({organizationId:orgId(req),actorId:actorId(req),entityType:"decision",entityId:decision._id,action:"created",metadata:{recordType:"decision",decisionId:String(decision._id),outcome:decision.outcome,title:decision.title}});
  res.status(201).json({decision});
 });
 
