@@ -1,5 +1,6 @@
 import {Router,type Request,type Response} from "express";
 import {z} from "zod";
+import mongoose from "mongoose";
 import {EquipmentBooking,ResearchDecision,ResearchKnowledgeRecord,ResearchProject,ResearchStudy,ResearchProtocol,ResearchMilestone,ResearchDataset,ResearchEquipment,ResearchAuditEvent} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
 
@@ -91,8 +92,9 @@ knowledgeRouter.post("/organizations/:organizationId/decisions",role(managers),a
 
 knowledgeRouter.get("/organizations/:organizationId/reports",async(req,res)=>{
  const organizationId=orgId(req);
+ const tenantObjectId=new mongoose.Types.ObjectId(organizationId);
  const [recordsByCategory,decisionsByOutcome,decisionsByType,auditCount,recentRecords,recentDecisions]=await Promise.all([
-  ResearchKnowledgeRecord.aggregate([{$match:{organizationId}},{$group:{_id:"$category",count:{$sum:1}}},{$sort:{_id:1}}]),
+  ResearchKnowledgeRecord.aggregate([{$match:{organizationId:tenantObjectId}},{$group:{_id:"$category",count:{$sum:1}}},{$sort:{_id:1}}]),
   ResearchDecision.aggregate([{$match:{organizationId}},{$group:{_id:"$outcome",count:{$sum:1}}},{$sort:{_id:1}}]),
   ResearchDecision.aggregate([{$match:{organizationId}},{$group:{_id:"$decisionType",count:{$sum:1}}},{$sort:{_id:1}}]),
   ResearchAuditEvent.countDocuments({organizationId}),
