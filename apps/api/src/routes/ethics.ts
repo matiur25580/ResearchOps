@@ -13,7 +13,7 @@ function role(roles:string[]){return(req:Request,res:Response,next:()=>void)=>{i
 function invalid(res:Response,message:string){res.status(400).json({error:{code:"VALIDATION_ERROR",message}});}
 function missing(res:Response){res.status(404).json({error:{code:"RESOURCE_NOT_FOUND",message:"The requested ethics review was not found in this organization."}});}
 function pageOptions(req:Request){const page=Math.max(1,Math.min(10000,Number(req.query.page)||1));const limit=Math.max(1,Math.min(100,Number(req.query.limit)||20));return{page,limit,skip:(page-1)*limit};}
-async function event(req:Request,review:any,eventType:"created"|"submitted"|"assigned"|"decision"|"resubmitted"|"closed",fromStatus:string|null,toStatus:string,rationale="",metadata:Record<string,unknown>={}){await EthicsReviewEvent.create({organizationId:orgId(req),reviewId:review._id,actorId:actorId(req),eventType,fromStatus,toStatus,rationale,metadata});}
+async function event(req:Request,review:any,eventType:"created"|"updated"|"submitted"|"assigned"|"decision"|"resubmitted"|"closed",fromStatus:string|null,toStatus:string,rationale="",metadata:Record<string,unknown>={}){await EthicsReviewEvent.create({organizationId:orgId(req),reviewId:review._id,actorId:actorId(req),eventType,fromStatus,toStatus,rationale,metadata});}
 async function loadReview(req:Request){return EthicsReview.findOne({_id:req.params.reviewId,organizationId:orgId(req)});}
 const createBody=z.object({
  projectId:objectId,studyId:objectId,protocolId:objectId,
@@ -49,6 +49,24 @@ ethicsRouter.post("/organizations/:organizationId/reviews",role(contributors),as
   res.status(201).json({review});
  }catch(error:any){if(error?.code===11000){res.status(409).json({error:{code:"SUBMISSION_CODE_IN_USE",message:"Submission code already exists in this organization."}});return;}throw error;}
 });
+
+const updateBody=z.object({
+ title:z.string().trim().min(3).max(180).optional(),
+ summary:z.string().trim().min(20).max(4000).optional(),
+ riskLevel:z.enum(["not_assessed","minimal","greater_than_minimal"]).optional(),
+ consentRequired:z.boolean().optional(),
+ dataProtectionStatus:z.enum(["pending","complete","not_applicable"]).optional()
+}).strict().refine(value=>Object.keys(value).length>0);
+ethicsRouter.patch("/organizations/:organizationId/reviews/:reviewId",async(req,res)=>{
+ const parsed=updateBody.safeParse(req.body);if(!parsed.success){invalid(res,"Provide at least one valid submission field.");return;}
+ const review=await loadReview(req);if(!review){missing(res);return;}
+ if(String(review.submittedBy)!==actorId(req)){res.status(403).json({error:{code:"FORBIDDEN",message:"Only the submission author can amend this draft."}});return;}
+ if(!["draft","changes_requested"].includes(review.status)){res.status(409).json({error:{code:"SUBMISSION_LOCKED",message:"Only draft or changes-requested submissions can be amended."}});return;}
+ const from=review.status;Object.assign(review,parsed.data);await review.save();
+ await event(req,review,"updated",from,review.status,"",{changedFields:Object.keys(parsed.data)});
+ res.json({review});
+});
+
 ethicsRouter.post("/organizations/:organizationId/reviews/:reviewId/submit",async(req,res)=>{
  const review=await loadReview(req);if(!review){missing(res);return;}
  if(String(review.submittedBy)!==actorId(req)&&!managers.includes(req.membership!.role)){res.status(403).json({error:{code:"FORBIDDEN",message:"Only the submitter or a research manager can submit this review."}});return;}
