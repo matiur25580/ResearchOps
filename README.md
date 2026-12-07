@@ -65,19 +65,83 @@ Run the repository's documented typecheck, test, lint/format and build commands 
 Potential future investments include SSO/MFA, lifecycle-based provisioning, event-driven integrations with retry/idempotency contracts, richer observability and service objectives, accessibility verification, retention controls, recovery exercises and threat-model review. These are candidates, not claims of delivered functionality.
 
 ## Illustrative dashboard gallery
-The 12 dashboard concepts below are arranged in a **single vertical column**. All records, counts and chart values are fictional sample data. These are illustrative mockups, not captured product screenshots, live metrics or proof that every pictured workflow is implemented.
 
-![ResearchOps — 12 illustrative dashboard concepts](docs/assets/dashboard-gallery.svg)
+The following 12 images are **illustrative dashboard mockups** arranged in a single vertical column. They are not screenshots of a running application, contain only synthetic sample indicators, and do not imply that every pictured workflow is implemented. Participant/cohort visuals are aggregate concepts only; no participant records are stored.
 
-1. **Research operations command center** — A concept view showing the workflow context, operational signals and review priorities for research operations command center.
-2. **Study and project registry** — A concept view showing the workflow context, operational signals and review priorities for study and project registry.
-3. **Research question workspace** — A concept view showing the workflow context, operational signals and review priorities for research question workspace.
-4. **Protocol and methodology library** — A concept view showing the workflow context, operational signals and review priorities for protocol and methodology library.
-5. **Participant and cohort overview** — A concept view showing the workflow context, operational signals and review priorities for participant and cohort overview.
-6. **Recruitment pipeline tracker** — A concept view showing the workflow context, operational signals and review priorities for recruitment pipeline tracker.
-7. **Data collection schedule** — A concept view showing the workflow context, operational signals and review priorities for data collection schedule.
-8. **Research task and milestone board** — A concept view showing the workflow context, operational signals and review priorities for research task and milestone board.
-9. **Analysis and finding register** — A concept view showing the workflow context, operational signals and review priorities for analysis and finding register.
-10. **Ethics review and approvals** — A concept view showing the workflow context, operational signals and review priorities for ethics review and approvals.
-11. **Publication and dissemination planner** — A concept view showing the workflow context, operational signals and review priorities for publication and dissemination planner.
-12. **Research audit and provenance** — A concept view showing the workflow context, operational signals and review priorities for research audit and provenance.
+### 1. Research operations command center
+
+![Illustrative ResearchOps research operations command center](docs/dashboard-illustrations/01-research-command-center.svg)
+
+Executive oversight of active studies, protocol review queues, governance actions and upcoming research milestones.
+
+### 2. Study and project registry
+
+![Illustrative ResearchOps study and project registry](docs/dashboard-illustrations/02-study-registry.svg)
+
+A portfolio view connecting projects, studies, ownership and lifecycle status across the organization.
+
+### 3. Research question workspace
+
+![Illustrative ResearchOps research question workspace](docs/dashboard-illustrations/03-research-questions.svg)
+
+A structured workspace concept for research questions, hypotheses, linked studies and evidence coverage.
+
+### 4. Protocol and methodology library
+
+![Illustrative ResearchOps protocol and methodology library](docs/dashboard-illustrations/04-protocol-library.svg)
+
+Version-aware protocol management with draft, review, approval and retirement context.
+
+### 5. Participant and cohort overview
+
+![Illustrative ResearchOps participant and cohort overview](docs/dashboard-illustrations/05-cohort-overview.svg)
+
+A privacy-conscious cohort planning concept. It uses synthetic aggregate indicators only and does not represent participant records.
+
+### 6. Recruitment pipeline tracker
+
+![Illustrative ResearchOps recruitment pipeline tracker](docs/dashboard-illustrations/06-recruitment-pipeline.svg)
+
+A recruitment operations concept showing plan readiness and review state without storing participant identities or contact details.
+
+### 7. Data collection schedule
+
+![Illustrative ResearchOps data collection schedule](docs/dashboard-illustrations/07-data-collection.svg)
+
+A schedule view for planned data-collection windows, due dates and stewardship checkpoints.
+
+### 8. Research task and milestone board
+
+![Illustrative ResearchOps research task and milestone board](docs/dashboard-illustrations/08-milestone-board.svg)
+
+A milestone board highlighting progress, blocked work, owners and upcoming deliverables.
+
+### 9. Analysis and finding register
+
+![Illustrative ResearchOps analysis and finding register](docs/dashboard-illustrations/09-analysis-findings.svg)
+
+An analysis register concept for findings, review state and links to study context.
+
+### 10. Ethics review and approvals
+
+![Illustrative ResearchOps ethics review and approvals](docs/dashboard-illustrations/10-ethics-approvals.svg)
+
+An ethics oversight dashboard concept for submission queues, reviewer decisions, approval validity and continuing-review dates.
+
+### 11. Publication and dissemination planner
+
+![Illustrative ResearchOps publication and dissemination planner](docs/dashboard-illustrations/11-publication-planner.svg)
+
+A publication planning view for editorial readiness, review status and dissemination milestones.
+
+### 12. Research audit and provenance
+
+![Illustrative ResearchOps research audit and provenance](docs/dashboard-illustrations/12-audit-provenance.svg)
+
+An attributable governance view for audit events, decisions and research provenance.
+
+## Ethics review governance
+
+ResearchOps now includes a protocol-linked ethics review workflow: draft submissions, submit/resubmit, independent reviewer assignment, approval/rejection/change requests, approval expiry and continuing-review dates, plus append-only event history. Reviewers must be active organization managers or principal investigators, and authors cannot decide their own submissions.
+
+This feature tracks governance metadata; it is not an IRB/REC certification, e-signature service, legal determination or substitute for institutional review. Do not store participant identifiers, health information, consent forms or raw research data. See [API reference](docs/API.md) and [security baseline](docs/SECURITY.md).
