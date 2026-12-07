@@ -16,11 +16,12 @@
 - Equipment booking creation and approval use MongoDB transactions with an equipment revision write, overlap recheck, and atomic booking/approval/audit persistence; transient write conflicts are retried by the MongoDB driver.
 - HTTPS-only dataset storage references and knowledge references; no file upload, download, proxy or remote fetch.
 - Bounded pagination, field sizes, tag/reference arrays, booking date ranges and JSON request size.
-- Append-only API routes for knowledge records, governance decisions, booking approval history and research audit events.
+- Append-only API routes for knowledge records, governance decisions, ethics submission events, booking approval history and research audit events.
+- Ethics review submissions are tenant-scoped and linked to same-organization project/study/protocol records; protocol version is snapshotted. Review authors cannot approve their own submissions; assigned reviewer must be a different active manager/PI. Approval expiry and optional continuing-review dates are validated.
 
 ## Limitations and deployment requirements
 
-- No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitations, managed key rotation, refresh-token family replay detection or independent penetration test.
+- No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitations, dedicated ethics committee role/quorum, managed key rotation, refresh-token family replay detection or independent penetration test.
 - Organization provisioning uses compensating cleanup rather than a cross-document transaction.
 - Booking create/decision routes require MongoDB transaction support (replica set or sharded cluster); standalone MongoDB can serve other API routes but returns `503 BOOKING_TRANSACTIONS_REQUIRED` for these booking operations. Deployment and local development must configure a transaction-capable topology.
 - Audit and governance/approval records are append-only by API convention, not cryptographically tamper-evident, legally retained or independently audited.
@@ -31,3 +32,7 @@
 - Do not store participant-level data, PHI, unpublished sensitive findings, credentials or regulated research data until the deployment is independently reviewed.
 
 A passing CI suite is regression evidence, not a penetration test, privacy assessment or production security certification.
+
+## Ethics and participant-data boundary
+
+Ethics review records contain workflow metadata and decision rationale only. The product does not store participant-level records, consent forms, health data, protocol attachments, e-signatures or regulator submissions. Approval status is a tracking aid and must not be represented as an institutional ethics approval without the external governance process.
