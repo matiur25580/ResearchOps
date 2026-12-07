@@ -9,6 +9,7 @@ Enterprise research collaboration platform for coordinating projects, experiment
 3. **Research workspace** — tenant-scoped projects, studies, versioned protocols, milestones, lifecycle transitions and append-only activity events.
 4. **Shared resources** — tenant-scoped dataset metadata, equipment inventory, availability checks, booking requests and approval decisions.
 5. **Research knowledge and audit** — append-only knowledge records, searchable organization library, attributable governance decisions, expanded audit event types and organization reporting.
+6. **Ethics review governance** — protocol-linked ethics submissions, independent reviewer assignment, decision history, approval expiry and continuing-review tracking.
 
 ## API and security documentation
 
