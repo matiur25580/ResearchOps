@@ -36,8 +36,11 @@ export function verifyAccessToken(token:string):{userId:string;sessionId:string}
   if(!/^[A-Za-z0-9_-]{43}$/.test(signature)||signature!==expectedEncoded) return null;
   const actual=Buffer.from(signature,"base64url");
   if(actual.length!==expected.length||!timingSafeEqual(actual,expected)) return null;
-  const p=JSON.parse(decodedPayload.toString()) as {sub?:string;sid?:string;exp?:number};
-  if(!p.sub||!p.sid||!p.exp||p.exp<=Math.floor(Date.now()/1000)) return null;
+  const p=JSON.parse(decodedPayload.toString()) as {sub?:unknown;sid?:unknown;iat?:unknown;exp?:unknown};
+  const now=Math.floor(Date.now()/1000);
+  if(typeof p.sub!=="string"||!p.sub||typeof p.sid!=="string"||!p.sid)return null;
+  if(typeof p.iat!=="number"||!Number.isFinite(p.iat)||p.iat>now)return null;
+  if(typeof p.exp!=="number"||!Number.isFinite(p.exp)||p.exp<=now||p.exp<=p.iat)return null;
   return {userId:p.sub,sessionId:p.sid};
  }catch{return null;}
 }
