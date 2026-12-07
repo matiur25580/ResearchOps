@@ -12,6 +12,7 @@ export function EthicsReviewPanel({token,organizationId,role,userId}:{token:stri
  const [projectId,setProjectId]=useState(""),[studyId,setStudyId]=useState(""),[protocolId,setProtocolId]=useState("");
  const [submissionCode,setSubmissionCode]=useState(""),[title,setTitle]=useState(""),[summary,setSummary]=useState("");
  const [reviewType,setReviewType]=useState("initial"),[riskLevel,setRiskLevel]=useState("not_assessed"),[consentRequired,setConsentRequired]=useState(false),[dataProtectionStatus,setDataProtectionStatus]=useState("pending");
+ const [edits,setEdits]=useState<Record<string,string>>({});
  const [reviewerIds,setReviewerIds]=useState<Record<string,string>>({}),[rationales,setRationales]=useState<Record<string,string>>({}),[expiryDates,setExpiryDates]=useState<Record<string,string>>({});
  const [events,setEvents]=useState<Record<string,ReviewEvent[]>>({}),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  const canCreate=["owner","admin","principal_investigator","researcher"].includes(role),canManage=["owner","admin","principal_investigator"].includes(role);
