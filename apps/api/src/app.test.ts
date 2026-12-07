@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "./app.js";
+import { extractBearerToken } from "./middleware/auth.js";
 describe("ResearchOps API foundation",()=>{
   it("returns a database-independent versioned health response",async()=>{
     const response=await request(app).get("/api/v1/health");
