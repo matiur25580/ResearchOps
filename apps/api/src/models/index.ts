@@ -85,7 +85,7 @@ milestoneSchema.index({organizationId:1,projectId:1,status:1,dueDate:1});
 const researchAuditSchema=new Schema({
  organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
  actorId:{type:Schema.Types.ObjectId,ref:"User",required:true},
- entityType:{type:String,enum:["project","study","protocol","milestone","dataset","equipment","booking"],required:true},
+ entityType:{type:String,enum:["project","study","protocol","milestone","dataset","equipment","booking","knowledge","decision"],required:true},
  entityId:{type:Schema.Types.ObjectId,required:true},
  action:{type:String,enum:["created","updated","status_changed"],required:true},
  fromStatus:{type:String,default:null},
