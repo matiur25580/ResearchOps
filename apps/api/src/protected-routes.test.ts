@@ -65,13 +65,14 @@ describe("protected ResearchOps HTTP route contract", () => {
 
       request(app).get(`${ethics}/reviews`),
       request(app).post(`${ethics}/reviews`).send({}),
+      request(app).patch(`${ethics}/reviews/${project}`).send({summary:"Updated ethics submission summary with sufficient details"}),
       request(app).post(`${ethics}/reviews/${project}/submit`),
       request(app).patch(`${ethics}/reviews/${project}/assign`).send({}),
       request(app).post(`${ethics}/reviews/${project}/decision`).send({}),
       request(app).get(`${ethics}/reviews/${project}/events`)
     ]);
 
-    expect(responses).toHaveLength(47);
+    expect(responses).toHaveLength(48);
     for (const response of responses) {
       expect(response.status).toBe(401);
       expect(response.body.error.code).toBe("UNAUTHENTICATED");
