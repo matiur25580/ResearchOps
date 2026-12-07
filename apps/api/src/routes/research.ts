@@ -1,8 +1,11 @@
 import {Router,type Request,type Response} from "express";
+import mongoose from "mongoose";
 import {z} from "zod";
 import {EquipmentBooking,Membership,ResourceApproval,ResearchAuditEvent,ResearchDataset,ResearchEquipment,ResearchMilestone,ResearchProject,ResearchProtocol,ResearchStudy} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
 import {canTransition} from "../domain/lifecycle.js";
+import {bookingOverlapFilter,isTransactionUnavailable} from "../domain/booking-concurrency.js";
+class BookingOperationError extends Error{constructor(public status:number,public code:string,message:string){super(message);}}
 export const researchRouter=Router();
 const objectId=z.string().regex(/^[a-f0-9]{24}$/i,"A valid resource ID is required.");
 const projectCreate=z.object({name:z.string().trim().min(2).max(160),code:z.string().trim().min(2).max(32).regex(/^[a-z0-9-]+$/i),description:z.string().trim().max(4000).optional(),ownerId:objectId.optional()});
@@ -205,28 +208,51 @@ researchRouter.get("/organizations/:organizationId/bookings",async(req,res)=>{
 });
 researchRouter.post("/organizations/:organizationId/bookings",role(...resourceContributors),async(req,res)=>{
  const parsed=bookingCreate.safeParse(req.body);if(!parsed.success){invalid(res,"Provide an equipment ID, a future time range and a clear booking purpose.");return;}
- const equipment=await ResearchEquipment.findOne({_id:parsed.data.equipmentId,organizationId:orgId(req),availabilityStatus:"available"});
- if(!equipment){res.status(404).json({error:{code:"EQUIPMENT_UNAVAILABLE",message:"Equipment was not found or is not available for booking."}});return;}
- const conflict=await EquipmentBooking.exists({organizationId:orgId(req),equipmentId:equipment._id,status:{$in:["pending","approved"]},startAt:{$lt:parsed.data.endAt},endAt:{$gt:parsed.data.startAt}});
- if(conflict){res.status(409).json({error:{code:"BOOKING_CONFLICT",message:"This equipment already has an overlapping pending or approved booking."}});return;}
- const booking=await EquipmentBooking.create({organizationId:orgId(req),...parsed.data,requestedBy:actorId(req)});
- await audit(req,"booking",String(booking._id),"created");res.status(201).json({booking});
+ const session=await mongoose.startSession();let booking:any;
+ try{
+  await session.withTransaction(async()=>{
+   const equipment=await ResearchEquipment.findOneAndUpdate({_id:parsed.data.equipmentId,organizationId:orgId(req),availabilityStatus:"available"},{$inc:{bookingRevision:1}},{new:true,session});
+   if(!equipment)throw new BookingOperationError(404,"EQUIPMENT_UNAVAILABLE","Equipment was not found or is not available for booking.");
+   const conflict=await EquipmentBooking.exists(bookingOverlapFilter(orgId(req),equipment._id,parsed.data.startAt,parsed.data.endAt)).session(session);
+   if(conflict)throw new BookingOperationError(409,"BOOKING_CONFLICT","This equipment already has an overlapping pending or approved booking.");
+   const created=await EquipmentBooking.create([{organizationId:orgId(req),...parsed.data,requestedBy:actorId(req)}],{session});
+   booking=created[0];
+   await ResearchAuditEvent.create([{organizationId:orgId(req),actorId:actorId(req),entityType:"booking",entityId:booking._id,action:"created",fromStatus:null,toStatus:null}],{session});
+  });
+ }catch(error){
+  if(error instanceof BookingOperationError){res.status(error.status).json({error:{code:error.code,message:error.message}});return;}
+  if(isTransactionUnavailable(error)){res.status(503).json({error:{code:"BOOKING_TRANSACTIONS_REQUIRED",message:"Equipment booking requires MongoDB transactions. Configure MongoDB as a replica set or sharded cluster, then retry."}});return;}
+  throw error;
+ }finally{await session.endSession();}
+ res.status(201).json({booking});
 });
 researchRouter.patch("/organizations/:organizationId/bookings/:bookingId/decision",role(...managers),async(req,res)=>{
  const parsed=bookingDecision.safeParse(req.body);if(!parsed.success){invalid(res,"Choose approve or reject and provide an optional reason.");return;}
- const booking=await EquipmentBooking.findOne({_id:req.params.bookingId,organizationId:orgId(req),status:"pending"});if(!booking){missing(res);return;}
- if(String(booking.requestedBy)===actorId(req)){res.status(403).json({error:{code:"SELF_APPROVAL_BLOCKED",message:"Booking requesters cannot approve or reject their own requests."}});return;}
- if(parsed.data.decision==="approved"){
-  if(booking.startAt<=new Date()){res.status(409).json({error:{code:"BOOKING_WINDOW_PASSED",message:"The requested booking window has already started."}});return;}
-  const equipment=await ResearchEquipment.findOne({_id:booking.equipmentId,organizationId:orgId(req),availabilityStatus:"available"});if(!equipment){res.status(409).json({error:{code:"EQUIPMENT_UNAVAILABLE",message:"Equipment is no longer available."}});return;}
-  const conflict=await EquipmentBooking.exists({_id:{$ne:booking._id},organizationId:orgId(req),equipmentId:booking.equipmentId,status:"approved",startAt:{$lt:booking.endAt},endAt:{$gt:booking.startAt}});
-  if(conflict){res.status(409).json({error:{code:"BOOKING_CONFLICT",message:"An approved booking now overlaps this request."}});return;}
-  const revision=Number(equipment.bookingRevision??0);const lock=await ResearchEquipment.updateOne({_id:equipment._id,organizationId:orgId(req),availabilityStatus:"available",bookingRevision:revision},{$inc:{bookingRevision:1}});
-  if(lock.modifiedCount!==1){res.status(409).json({error:{code:"BOOKING_RETRY_REQUIRED",message:"Equipment availability changed during approval. Refresh and retry."}});return;}
- }
- booking.status=parsed.data.decision;booking.decidedBy=actorId(req);booking.decidedAt=new Date();booking.decisionReason=parsed.data.reason??"";await booking.save();
- await ResourceApproval.create({organizationId:orgId(req),bookingId:booking._id,actorId:actorId(req),decision:parsed.data.decision,reason:parsed.data.reason??""});
- await audit(req,"booking",String(booking._id),"status_changed","pending",booking.status);
+ const session=await mongoose.startSession();let booking:any;
+ try{
+  await session.withTransaction(async()=>{
+   const pending=await EquipmentBooking.findOne({_id:req.params.bookingId,organizationId:orgId(req),status:"pending"}).session(session);
+   if(!pending)throw new BookingOperationError(404,"RESOURCE_NOT_FOUND","The requested research resource was not found in this organization.");
+   if(String(pending.requestedBy)===actorId(req))throw new BookingOperationError(403,"SELF_APPROVAL_BLOCKED","Booking requesters cannot approve or reject their own requests.");
+   if(parsed.data.decision==="approved"){
+    if(pending.startAt<=new Date())throw new BookingOperationError(409,"BOOKING_WINDOW_PASSED","The requested booking window has already started.");
+    const equipment=await ResearchEquipment.findOneAndUpdate({_id:pending.equipmentId,organizationId:orgId(req),availabilityStatus:"available"},{$inc:{bookingRevision:1}},{new:true,session});
+    if(!equipment)throw new BookingOperationError(409,"EQUIPMENT_UNAVAILABLE","Equipment is no longer available.");
+    const conflict=await EquipmentBooking.exists(bookingOverlapFilter(orgId(req),pending.equipmentId,pending.startAt,pending.endAt,String(pending._id),["approved"])).session(session);
+    if(conflict)throw new BookingOperationError(409,"BOOKING_CONFLICT","An approved booking now overlaps this request.");
+   }
+   const decidedAt=new Date();
+   const updated=await EquipmentBooking.findOneAndUpdate({_id:pending._id,organizationId:orgId(req),status:"pending"},{$set:{status:parsed.data.decision,decidedBy:actorId(req),decidedAt,decisionReason:parsed.data.reason??""}},{new:true,session,runValidators:true});
+   if(!updated)throw new BookingOperationError(409,"BOOKING_CHANGED_CONCURRENTLY","This booking was changed by another request. Refresh and retry.");
+   booking=updated;
+   await ResourceApproval.create([{organizationId:orgId(req),bookingId:booking._id,actorId:actorId(req),decision:parsed.data.decision,reason:parsed.data.reason??""}],{session});
+   await ResearchAuditEvent.create([{organizationId:orgId(req),actorId:actorId(req),entityType:"booking",entityId:booking._id,action:"status_changed",fromStatus:"pending",toStatus:booking.status}],{session});
+  });
+ }catch(error){
+  if(error instanceof BookingOperationError){res.status(error.status).json({error:{code:error.code,message:error.message}});return;}
+  if(isTransactionUnavailable(error)){res.status(503).json({error:{code:"BOOKING_TRANSACTIONS_REQUIRED",message:"Equipment booking decisions require MongoDB transactions. Configure MongoDB as a replica set or sharded cluster, then retry."}});return;}
+  throw error;
+ }finally{await session.endSession();}
  res.json({booking});
 });
 researchRouter.patch("/organizations/:organizationId/bookings/:bookingId/cancel",async(req,res)=>{
