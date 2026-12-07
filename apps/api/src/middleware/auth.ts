@@ -9,8 +9,9 @@ declare global {
   }
  }
 }
+export function extractBearerToken(header:string|undefined):string|undefined{return header?.replace(/^Bearer\s+/i,"");}
 export async function requireAuth(req:Request,res:Response,next:NextFunction):Promise<void>{
- const token=req.header("authorization")?.replace(/^Bearer\\s+/i,"");
+ const token=extractBearerToken(req.header("authorization"));
  const claims=token?verifyAccessToken(token):null;
  if(!claims){res.status(401).json({error:{code:"UNAUTHENTICATED",message:"Sign in to continue."}});return;}
  const [session,user]=await Promise.all([

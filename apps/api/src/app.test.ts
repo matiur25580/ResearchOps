@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "./app.js";
+import { extractBearerToken } from "./middleware/auth.js";
 describe("ResearchOps API foundation",()=>{
   it("returns a database-independent versioned health response",async()=>{
     const response=await request(app).get("/api/v1/health");
@@ -18,4 +19,15 @@ describe("ResearchOps API foundation",()=>{
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("NOT_FOUND");
   });
+});
+
+describe("Bearer authorization header parsing",()=>{
+ it("extracts bearer tokens case-insensitively with whitespace",()=>{
+  expect(extractBearerToken("Bearer abc.def.ghi")).toBe("abc.def.ghi");
+  expect(extractBearerToken("bearer   abc.def.ghi")).toBe("abc.def.ghi");
+ });
+ it("does not strip other schemes or missing headers",()=>{
+  expect(extractBearerToken("Basic abc")).toBe("Basic abc");
+  expect(extractBearerToken(undefined)).toBeUndefined();
+ });
 });
