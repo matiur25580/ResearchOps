@@ -152,6 +152,7 @@ const ethicsReviewSchema=new Schema({
  projectId:{type:Schema.Types.ObjectId,ref:"ResearchProject",required:true,index:true},
  studyId:{type:Schema.Types.ObjectId,ref:"ResearchStudy",required:true,index:true},
  protocolId:{type:Schema.Types.ObjectId,ref:"ResearchProtocol",required:true,index:true},
+ protocolVersion:{type:Number,required:true,min:1},
  submissionCode:{type:String,required:true,trim:true,uppercase:true,maxlength:40},
  title:{type:String,required:true,trim:true,maxlength:180},
  summary:{type:String,required:true,trim:true,minlength:20,maxlength:4000},
