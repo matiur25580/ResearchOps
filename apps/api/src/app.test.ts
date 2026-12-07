@@ -19,3 +19,14 @@ describe("ResearchOps API foundation",()=>{
     expect(response.body.error.code).toBe("NOT_FOUND");
   });
 });
+
+describe("Bearer authorization header parsing",()=>{
+ it("extracts bearer tokens case-insensitively with whitespace",()=>{
+  expect(extractBearerToken("Bearer abc.def.ghi")).toBe("abc.def.ghi");
+  expect(extractBearerToken("bearer   abc.def.ghi")).toBe("abc.def.ghi");
+ });
+ it("does not strip other schemes or missing headers",()=>{
+  expect(extractBearerToken("Basic abc")).toBe("Basic abc");
+  expect(extractBearerToken(undefined)).toBeUndefined();
+ });
+});
