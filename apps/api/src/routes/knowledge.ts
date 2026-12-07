@@ -71,8 +71,8 @@ knowledgeRouter.get("/organizations/:organizationId/decisions",async(req,res)=>{
  const {page,limit,skip}=pageOptions(req);const filter:any={organizationId:orgId(req)};
  if(typeof req.query.outcome==="string")filter.outcome=req.query.outcome;
  if(typeof req.query.decisionType==="string")filter.decisionType=req.query.decisionType;
- if(typeof req.query.projectId==="string")filter.projectId=req.query.projectId;
- if(typeof req.query.studyId==="string")filter.studyId=req.query.studyId;
+ if(typeof req.query.projectId==="string"){if(!objectId.safeParse(req.query.projectId).success){invalid(res,"Provide a valid project ID.");return;}filter.projectId=req.query.projectId;}
+ if(typeof req.query.studyId==="string"){if(!objectId.safeParse(req.query.studyId).success){invalid(res,"Provide a valid study ID.");return;}filter.studyId=req.query.studyId;}
  const [items,total]=await Promise.all([ResearchDecision.find(filter).populate("decidedBy","name email").sort({createdAt:-1}).skip(skip).limit(limit).lean(),ResearchDecision.countDocuments(filter)]);
  res.json({items,page,limit,total,pages:Math.ceil(total/limit)});
 });
@@ -95,8 +95,8 @@ knowledgeRouter.get("/organizations/:organizationId/reports",async(req,res)=>{
  const tenantObjectId=new mongoose.Types.ObjectId(organizationId);
  const [recordsByCategory,decisionsByOutcome,decisionsByType,auditCount,recentRecords,recentDecisions]=await Promise.all([
   ResearchKnowledgeRecord.aggregate([{$match:{organizationId:tenantObjectId}},{$group:{_id:"$category",count:{$sum:1}}},{$sort:{_id:1}}]),
-  ResearchDecision.aggregate([{$match:{organizationId}},{$group:{_id:"$outcome",count:{$sum:1}}},{$sort:{_id:1}}]),
-  ResearchDecision.aggregate([{$match:{organizationId}},{$group:{_id:"$decisionType",count:{$sum:1}}},{$sort:{_id:1}}]),
+  ResearchDecision.aggregate([{$match:{organizationId:tenantObjectId}},{$group:{_id:"$outcome",count:{$sum:1}}},{$sort:{_id:1}}]),
+  ResearchDecision.aggregate([{$match:{organizationId:tenantObjectId}},{$group:{_id:"$decisionType",count:{$sum:1}}},{$sort:{_id:1}}]),
   ResearchAuditEvent.countDocuments({organizationId}),
   ResearchKnowledgeRecord.countDocuments({organizationId,createdAt:{$gte:new Date(Date.now()-30*24*60*60*1000)}}),
   ResearchDecision.countDocuments({organizationId,createdAt:{$gte:new Date(Date.now()-30*24*60*60*1000)}})
