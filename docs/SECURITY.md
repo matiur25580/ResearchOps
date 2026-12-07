@@ -1,0 +1,33 @@
+# Security baseline — ResearchOps
+
+## Implemented controls
+
+- Helmet security headers, explicit credentialed CORS origin, Express fingerprint disabled and JSON body parser capped at 1 MiB.
+- Startup environment validation and Zod validation for account, project, study, protocol, milestone, dataset, equipment, booking, knowledge and governance decision inputs.
+- Scrypt password hashes with independent random salts and normalized unique email identity.
+- Short-lived HMAC-SHA256 access JWTs with canonical signature validation and strict claim type, issued-at and expiry checks.
+- Protected routes verify a non-revoked, unexpired persisted session and active account.
+- Opaque random refresh tokens are stored only as SHA-256 digests and atomically rotated; logout and logout-all revoke sessions.
+- Refresh cookie is HttpOnly, SameSite=Strict, scoped to auth paths and Secure in production.
+- Server-resolved active membership for all organization routes; tenant filters derive from membership rather than request body.
+- Role checks separate research management, data stewardship, resource approval and governance decisions.
+- Same-organization validation for project/study links, resource ownership and decision entity references.
+- Protocol authors and booking requesters cannot approve their own submissions.
+- Equipment approval rechecks overlapping bookings and uses a revision compare-and-increment to serialize concurrent approvals.
+- HTTPS-only dataset storage references and knowledge references; no file upload, download, proxy or remote fetch.
+- Bounded pagination, field sizes, tag/reference arrays, booking date ranges and JSON request size.
+- Append-only API routes for knowledge records, governance decisions, booking approval history and research audit events.
+
+## Limitations and deployment requirements
+
+- No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitations, managed key rotation, refresh-token family replay detection or independent penetration test.
+- Organization provisioning uses compensating cleanup rather than a cross-document transaction.
+- Booking creation is not transactional; concurrent requests can race before overlap detection. Approval uses a revision guard but is not a database transaction across all related writes.
+- Audit and governance/approval records are append-only by API convention, not cryptographically tamper-evident, legally retained or independently audited.
+- Dataset classification is descriptive metadata, not complete attribute-based access control. Secure the referenced storage independently.
+- Health endpoint verifies process liveness only, not database readiness.
+- SameSite=Strict refresh cookie assumes same-site web/API topology. Cross-site deployments require explicit CSRF and cookie review.
+- Configure a unique high-entropy `JWT_SECRET` (32+ characters), HTTPS, restricted MongoDB access, managed secrets, backups, monitoring and retention controls before production.
+- Do not store participant-level data, PHI, unpublished sensitive findings, credentials or regulated research data until the deployment is independently reviewed.
+
+A passing CI suite is regression evidence, not a penetration test, privacy assessment or production security certification.
