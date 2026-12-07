@@ -114,6 +114,7 @@ All paths below are prefixed by `/ethics`.
 |---|---|---|---|
 | GET | `/organizations/:organizationId/reviews?page=&limit=&status=&reviewType=&studyId=` | Member | Paginated tenant-scoped ethics submission register |
 | POST | `/organizations/:organizationId/reviews` | Owner/admin/PI/researcher | Create a draft linked to a project, study and non-retired protocol version |
+| PATCH | `/organizations/:organizationId/reviews/:reviewId` | Submission author | Amend title, summary, risk, consent or data-protection metadata while draft or changes requested |
 | POST | `/organizations/:organizationId/reviews/:reviewId/submit` | Submitter or manager | Submit draft or resubmitted changes for independent review |
 | PATCH | `/organizations/:organizationId/reviews/:reviewId/assign` | Owner/admin/PI | Assign an active owner/admin/PI reviewer who is not the submission author |
 | POST | `/organizations/:organizationId/reviews/:reviewId/decision` | Owner/admin/PI; assigned reviewer when assigned | Approve, reject or request changes with a reason; approval requires future expiry and optional continuing-review date |
