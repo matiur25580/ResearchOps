@@ -179,7 +179,7 @@ const ethicsReviewEventSchema=new Schema({
  organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
  reviewId:{type:Schema.Types.ObjectId,ref:"EthicsReview",required:true,index:true},
  actorId:{type:Schema.Types.ObjectId,ref:"User",required:true},
- eventType:{type:String,enum:["created","submitted","assigned","decision","resubmitted","closed"],required:true},
+ eventType:{type:String,enum:["created","updated","submitted","assigned","decision","resubmitted","closed"],required:true},
  fromStatus:{type:String,default:null},
  toStatus:{type:String,default:null},
  rationale:{type:String,trim:true,maxlength:4000,default:""},
