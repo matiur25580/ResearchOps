@@ -87,7 +87,7 @@ Classification: public, internal, confidential or restricted. Storage reference,
 | PATCH | `/research/organizations/:organizationId/bookings/:bookingId/cancel` | Requester or manager | Cancels pending booking; approved booking only before its start |
 | GET | `/research/organizations/:organizationId/bookings/:bookingId/approvals` | Member | Append-only approval/rejection history |
 
-Pending or approved overlapping bookings are rejected. Approval re-checks equipment availability and conflicts and uses an equipment revision compare-and-increment to serialize competing approvals; stale decisions return 409. Booking creation is not a multi-document transaction.
+Pending or approved overlapping bookings are rejected. Booking creation and approval run as MongoDB transactions: each operation increments the equipment booking revision inside the transaction, rechecks the overlap predicate, and commits the booking state plus its approval/audit records atomically. Concurrent transactions contend on the same equipment document; MongoDB retries transient transaction conflicts, after which the overlap check observes the committed reservation. Transaction capability is required for booking create/decision routes; standalone MongoDB returns `503 BOOKING_TRANSACTIONS_REQUIRED`. Configure a replica set or sharded cluster. Stale or overlapping decisions return 409.
 
 ## Knowledge library, governance decisions and reporting
 
