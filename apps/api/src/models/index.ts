@@ -146,6 +146,47 @@ const resourceApprovalSchema=new Schema({
 },{timestamps:{createdAt:true,updatedAt:false}});
 resourceApprovalSchema.index({organizationId:1,bookingId:1,createdAt:-1});
 
+
+const ethicsReviewSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ projectId:{type:Schema.Types.ObjectId,ref:"ResearchProject",required:true,index:true},
+ studyId:{type:Schema.Types.ObjectId,ref:"ResearchStudy",required:true,index:true},
+ protocolId:{type:Schema.Types.ObjectId,ref:"ResearchProtocol",required:true,index:true},
+ protocolVersion:{type:Number,required:true,min:1},
+ submissionCode:{type:String,required:true,trim:true,uppercase:true,maxlength:40},
+ title:{type:String,required:true,trim:true,maxlength:180},
+ summary:{type:String,required:true,trim:true,minlength:20,maxlength:4000},
+ reviewType:{type:String,enum:["initial","amendment","continuing_review","closure"],required:true},
+ riskLevel:{type:String,enum:["not_assessed","minimal","greater_than_minimal"],required:true,default:"not_assessed"},
+ consentRequired:{type:Boolean,required:true,default:false},
+ dataProtectionStatus:{type:String,enum:["pending","complete","not_applicable"],required:true,default:"pending"},
+ status:{type:String,enum:["draft","submitted","under_review","changes_requested","approved","rejected","closed"],default:"draft",index:true},
+ submittedBy:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ submittedAt:{type:Date,default:null},
+ reviewerId:{type:Schema.Types.ObjectId,ref:"User",default:null},
+ decidedBy:{type:Schema.Types.ObjectId,ref:"User",default:null},
+ decidedAt:{type:Date,default:null},
+ decisionRationale:{type:String,trim:true,maxlength:4000,default:""},
+ approvalReference:{type:String,trim:true,maxlength:120,default:""},
+ approvedAt:{type:Date,default:null},
+ expiresAt:{type:Date,default:null,index:true},
+ nextReviewAt:{type:Date,default:null}
+},{timestamps:true});
+ethicsReviewSchema.index({organizationId:1,submissionCode:1},{unique:true});
+ethicsReviewSchema.index({organizationId:1,status:1,createdAt:-1});
+ethicsReviewSchema.index({organizationId:1,studyId:1,status:1});
+const ethicsReviewEventSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ reviewId:{type:Schema.Types.ObjectId,ref:"EthicsReview",required:true,index:true},
+ actorId:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ eventType:{type:String,enum:["created","updated","submitted","assigned","decision","resubmitted","closed"],required:true},
+ fromStatus:{type:String,default:null},
+ toStatus:{type:String,default:null},
+ rationale:{type:String,trim:true,maxlength:4000,default:""},
+ metadata:{type:Schema.Types.Mixed,default:{}}
+},{timestamps:{createdAt:true,updatedAt:false}});
+ethicsReviewEventSchema.index({organizationId:1,reviewId:1,createdAt:-1});
+
 export const User=(mongoose.models.User as mongoose.Model<any>|undefined)??mongoose.model<any>("User",userSchema);
 export const Organization=(mongoose.models.Organization as mongoose.Model<any>|undefined)??mongoose.model<any>("Organization",organizationSchema);
 export const Membership=(mongoose.models.Membership as mongoose.Model<any>|undefined)??mongoose.model<any>("Membership",membershipSchema);
@@ -196,3 +237,6 @@ researchDecisionSchema.index({organizationId:1,decisionType:1,createdAt:-1});
 
 export const ResearchKnowledgeRecord=(mongoose.models.ResearchKnowledgeRecord as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchKnowledgeRecord",knowledgeRecordSchema);
 export const ResearchDecision=(mongoose.models.ResearchDecision as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchDecision",researchDecisionSchema);
+
+export const EthicsReview=(mongoose.models.EthicsReview as mongoose.Model<any>|undefined)??mongoose.model<any>("EthicsReview",ethicsReviewSchema);
+export const EthicsReviewEvent=(mongoose.models.EthicsReviewEvent as mongoose.Model<any>|undefined)??mongoose.model<any>("EthicsReviewEvent",ethicsReviewEventSchema);
