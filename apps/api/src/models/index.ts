@@ -187,20 +187,20 @@ const ethicsReviewEventSchema=new Schema({
 },{timestamps:{createdAt:true,updatedAt:false}});
 ethicsReviewEventSchema.index({organizationId:1,reviewId:1,createdAt:-1});
 
-export const User=(mongoose.models.User as mongoose.Model<any>|undefined)??mongoose.model<any>("User",userSchema);
-export const Organization=(mongoose.models.Organization as mongoose.Model<any>|undefined)??mongoose.model<any>("Organization",organizationSchema);
-export const Membership=(mongoose.models.Membership as mongoose.Model<any>|undefined)??mongoose.model<any>("Membership",membershipSchema);
-export const Session=(mongoose.models.Session as mongoose.Model<any>|undefined)??mongoose.model<any>("Session",sessionSchema);
-export const ResearchProject=(mongoose.models.ResearchProject as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchProject",projectSchema);
-export const ResearchStudy=(mongoose.models.ResearchStudy as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchStudy",studySchema);
-export const ResearchProtocol=(mongoose.models.ResearchProtocol as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchProtocol",protocolSchema);
-export const ResearchMilestone=(mongoose.models.ResearchMilestone as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchMilestone",milestoneSchema);
-export const ResearchAuditEvent=(mongoose.models.ResearchAuditEvent as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchAuditEvent",researchAuditSchema);
+export const User = ((mongoose.models.User as mongoose.Model<any>|undefined) ?? mongoose.model<any>("User",userSchema)) as unknown as mongoose.Model<any>;
+export const Organization = ((mongoose.models.Organization as mongoose.Model<any>|undefined) ?? mongoose.model<any>("Organization",organizationSchema)) as unknown as mongoose.Model<any>;
+export const Membership = ((mongoose.models.Membership as mongoose.Model<any>|undefined) ?? mongoose.model<any>("Membership",membershipSchema)) as unknown as mongoose.Model<any>;
+export const Session = ((mongoose.models.Session as mongoose.Model<any>|undefined) ?? mongoose.model<any>("Session",sessionSchema)) as unknown as mongoose.Model<any>;
+export const ResearchProject = ((mongoose.models.ResearchProject as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchProject",projectSchema)) as unknown as mongoose.Model<any>;
+export const ResearchStudy = ((mongoose.models.ResearchStudy as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchStudy",studySchema)) as unknown as mongoose.Model<any>;
+export const ResearchProtocol = ((mongoose.models.ResearchProtocol as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchProtocol",protocolSchema)) as unknown as mongoose.Model<any>;
+export const ResearchMilestone = ((mongoose.models.ResearchMilestone as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchMilestone",milestoneSchema)) as unknown as mongoose.Model<any>;
+export const ResearchAuditEvent = ((mongoose.models.ResearchAuditEvent as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchAuditEvent",researchAuditSchema)) as unknown as mongoose.Model<any>;
 
-export const ResearchDataset=(mongoose.models.ResearchDataset as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchDataset",datasetSchema);
-export const ResearchEquipment=(mongoose.models.ResearchEquipment as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchEquipment",equipmentSchema);
-export const EquipmentBooking=(mongoose.models.EquipmentBooking as mongoose.Model<any>|undefined)??mongoose.model<any>("EquipmentBooking",bookingSchema);
-export const ResourceApproval=(mongoose.models.ResourceApproval as mongoose.Model<any>|undefined)??mongoose.model<any>("ResourceApproval",resourceApprovalSchema);
+export const ResearchDataset = ((mongoose.models.ResearchDataset as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchDataset",datasetSchema)) as unknown as mongoose.Model<any>;
+export const ResearchEquipment = ((mongoose.models.ResearchEquipment as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchEquipment",equipmentSchema)) as unknown as mongoose.Model<any>;
+export const EquipmentBooking = ((mongoose.models.EquipmentBooking as mongoose.Model<any>|undefined) ?? mongoose.model<any>("EquipmentBooking",bookingSchema)) as unknown as mongoose.Model<any>;
+export const ResourceApproval = ((mongoose.models.ResourceApproval as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResourceApproval",resourceApprovalSchema)) as unknown as mongoose.Model<any>;
 
 const knowledgeReferenceSchema=new Schema({label:{type:String,required:true,trim:true,maxlength:120},url:{type:String,required:true,trim:true,maxlength:2048}},{_id:false});
 const knowledgeRecordSchema=new Schema({
@@ -235,8 +235,8 @@ const researchDecisionSchema=new Schema({
 researchDecisionSchema.index({organizationId:1,outcome:1,createdAt:-1});
 researchDecisionSchema.index({organizationId:1,decisionType:1,createdAt:-1});
 
-export const ResearchKnowledgeRecord=(mongoose.models.ResearchKnowledgeRecord as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchKnowledgeRecord",knowledgeRecordSchema);
-export const ResearchDecision=(mongoose.models.ResearchDecision as mongoose.Model<any>|undefined)??mongoose.model<any>("ResearchDecision",researchDecisionSchema);
+export const ResearchKnowledgeRecord = ((mongoose.models.ResearchKnowledgeRecord as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchKnowledgeRecord",knowledgeRecordSchema)) as unknown as mongoose.Model<any>;
+export const ResearchDecision = ((mongoose.models.ResearchDecision as mongoose.Model<any>|undefined) ?? mongoose.model<any>("ResearchDecision",researchDecisionSchema)) as unknown as mongoose.Model<any>;
 
-export const EthicsReview=(mongoose.models.EthicsReview as mongoose.Model<any>|undefined)??mongoose.model<any>("EthicsReview",ethicsReviewSchema);
-export const EthicsReviewEvent=(mongoose.models.EthicsReviewEvent as mongoose.Model<any>|undefined)??mongoose.model<any>("EthicsReviewEvent",ethicsReviewEventSchema);
+export const EthicsReview = ((mongoose.models.EthicsReview as mongoose.Model<any>|undefined) ?? mongoose.model<any>("EthicsReview",ethicsReviewSchema)) as unknown as mongoose.Model<any>;
+export const EthicsReviewEvent = ((mongoose.models.EthicsReviewEvent as mongoose.Model<any>|undefined) ?? mongoose.model<any>("EthicsReviewEvent",ethicsReviewEventSchema)) as unknown as mongoose.Model<any>;
